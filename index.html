@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>오정·한남대권 새내기 생존 지도 (Kakao Map)</title>
+  <style>
+    :root {
+      --primary: #1e40af;
+      --primary-light: #eff6ff;
+      --accent: #059669;
+      --kakao: #fee500;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Malgun Gothic', sans-serif; }
+    body { background: var(--bg); color: var(--text); height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
+
+    /* 상단 헤더 */
+    header {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      z-index: 1000;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-badge {
+      background: var(--kakao);
+      color: #191919;
+      font-size: 12px;
+      font-weight: 800;
+      padding: 4px 8px;
+      border-radius: 6px;
+    }
+    .brand h1 { font-size: 17px; font-weight: 800; letter-spacing: -0.3px; }
+    .brand p { font-size: 12px; color: var(--muted); }
+
+    /* 검색창 */
+    .search-box { position: relative; flex: 1; max-width: 340px; min-width: 200px; }
+    .search-box input {
+      width: 100%;
+      padding: 8px 34px 8px 12px;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      font-size: 13.5px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .search-box input:focus { border-color: var(--primary); }
+    .search-shortcut {
+      position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
+      font-size: 11px; color: var(--muted); background: #f1f5f9;
+      padding: 1px 6px; border-radius: 4px; border: 1px solid var(--border);
+    }
+
+    /* 필터 & 시나리오 바 */
+    .filter-bar {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 8px 16px;
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      white-space: nowrap;
+      z-index: 999;
+    }
+    .filter-bar::-webkit-scrollbar { display: none; }
+    .chip {
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #fff;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      color: var(--text);
+      transition: all 0.15s;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .chip:hover { background: #f1f5f9; }
+    .chip.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .chip.scenario { border-style: dashed; border-color: #93c5fd; background: #eff6ff; color: #1d4ed8; }
+    .chip.scenario.active { background: #1d4ed8; color: #fff; border-style: solid; }
+
+    /* 메인 레이아웃 */
+    .main-wrap { display: flex; flex: 1; overflow: hidden; position: relative; }
+
+    /* 좌측 리스트 & 체크리스트 패널 */
+    .sidebar {
+      width: 370px;
+      background: var(--card);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      z-index: 900;
+    }
+    .tabs { display: flex; border-bottom: 1px solid var(--border); }
+    .tab-btn {
+      flex: 1; padding: 10px; font-size: 13px; font-weight: 700;
+      background: none; border: none; cursor: pointer; color: var(--muted);
+      border-bottom: 2px solid transparent;
+    }
+    .tab-btn.active { color: var(--primary); border-bottom-color: var(--primary); }
+
+    .panel-content { flex: 1; overflow-y: auto; padding: 12px; }
+
+    /* 기관 카드 */
+    .place-card {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 10px;
+      cursor: pointer;
+      transition: all 0.15s;
+      background: #fff;
+    }
+    .place-card:hover, .place-card.selected {
+      border-color: var(--primary);
+      box-shadow: 0 4px 12px rgba(30, 64, 175, 0.08);
+    }
+    .place-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 6px; margin-bottom: 4px; }
+    .cat-tag {
+      font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 5px; color: #fff;
+    }
+    .dist-badge { font-size: 11.5px; font-weight: 600; color: var(--primary); background: var(--primary-light); padding: 2px 7px; border-radius: 5px; }
+    .place-name { font-size: 15px; font-weight: 700; margin: 4px 0; }
+    .place-addr { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+    .place-tip {
+      font-size: 12.5px; line-height: 1.45; background: #f8fafc;
+      padding: 8px 10px; border-radius: 6px; border-left: 3px solid var(--primary);
+    }
+
+    /* 체크리스트 탭 */
+    .checklist-intro { font-size: 12.5px; color: var(--muted); margin-bottom: 12px; line-height: 1.5; }
+    .mission-item {
+      display: flex; align-items: flex-start; gap: 10px;
+      padding: 10px; border: 1px solid var(--border); border-radius: 8px; margin-bottom: 8px;
+      background: #fff;
+    }
+    .mission-item input[type="checkbox"] { margin-top: 3px; width: 16px; height: 16px; accent-color: var(--accent); cursor: pointer; }
+    .mission-text { flex: 1; font-size: 13px; }
+    .mission-text.done { text-decoration: line-through; color: var(--muted); }
+    .mission-link {
+      font-size: 11px; color: var(--primary); font-weight: 700; cursor: pointer;
+      background: var(--primary-light); border: none; padding: 4px 8px; border-radius: 5px;
+    }
+
+    /* 지도 영역 */
+    #map { flex: 1; height: 100%; position: relative; }
+
+    /* 지도 제어 버튼 (한남대 정문 중심 복귀) */
+    .map-fab {
+      position: absolute; top: 14px; right: 14px; z-index: 500;
+      background: #fff; border: 1px solid var(--border); border-radius: 8px;
+      padding: 8px 12px; font-size: 12px; font-weight: 700; cursor: pointer;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+    }
+    .map-fab:hover { background: #f8fafc; }
+
+    /* 카카오 커스텀 오버레이 마커 */
+    .kakao-pin {
+      padding: 5px 10px;
+      border-radius: 999px;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+      border: 2px solid #fff;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.25);
+      cursor: pointer;
+      white-space: nowrap;
+      transform: translateY(-8px);
+      transition: transform 0.15s;
+    }
+    .kakao-pin:hover, .kakao-pin.active {
+      transform: translateY(-12px) scale(1.06);
+      outline: 2px solid #0f172a;
+    }
+
+    /* 플로팅 상세 카드 */
+    .detail-drawer {
+      position: absolute;
+      bottom: 20px;
+      right: 20px;
+      width: 360px;
+      max-width: calc(100% - 40px);
+      background: #fff;
+      border-radius: 14px;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.2);
+      border: 1px solid var(--border);
+      padding: 16px;
+      z-index: 950;
+      display: none;
+    }
+    .detail-drawer.open { display: block; animation: slideUp 0.2s ease-out; }
+    @keyframes slideUp { from { transform: translateY(15px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+    .drawer-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px; }
+    .close-btn { background: #f1f5f9; border: none; width: 28px; height: 28px; border-radius: 50%; cursor: pointer; font-weight: 700; }
+    .info-row { font-size: 12.5px; margin-bottom: 5px; color: #334155; }
+    .info-row strong { color: var(--text); }
+    .checklist-box {
+      margin-top: 8px; padding: 8px 10px; background: #fffbeb;
+      border: 1px solid #fde68a; border-radius: 8px; font-size: 12px; color: #92400e;
+    }
+    .action-btns { display: flex; gap: 8px; margin-top: 12px; }
+    .btn-nav {
+      flex: 1; text-align: center; padding: 9px; border-radius: 8px;
+      font-size: 12.5px; font-weight: 700; text-decoration: none;
+    }
+    .btn-kakao { background: #fee500; color: #191919; }
+    .btn-naver { background: #03c75a; color: #fff; }
+
+    /* 반응형 (모바일 대응) */
+    @media (max-width: 768px) {
+      .main-wrap { flex-direction: column-reverse; }
+      .sidebar { width: 100%; height: 46%; border-right: none; border-top: 1px solid var(--border); }
+      #map { height: 54%; }
+      .detail-drawer { bottom: 12px; right: 12px; left: 12px; width: auto; max-width: none; }
+      .search-shortcut { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">
+      <span class="brand-badge">KAKAO MAP · 오정·한남대권</span>
+      <div>
+        <h1>걸어서 15분, 오정동 새내기 생존 지도</h1>
+        <p>타 지역 전입자 & 한남대 신입생을 위한 공공·생활 인프라 가이드</p>
+      </div>
+    </div>
+    <div class="search-box">
+      <input type="text" id="searchInput" placeholder="전입신고, 인바디, 도서관, 타슈 검색..." />
+      <span class="search-shortcut">/</span>
+    </div>
+  </header>
+
+  <div class="filter-bar" id="filterBar">
+    <button class="chip active" data-filter="all">전체 (1)</button>
+    <button class="chip" data-filter="admin">🏛️ 행정·민원 (2)</button>
+    <button class="chip" data-filter="lib">📚 도서관·학습 (3)</button>
+    <button class="chip" data-filter="health">🏥 보건·복지 (4)</button>
+    <button class="chip" data-filter="safety">🚨 안전·치안 (5)</button>
+    <button class="chip" data-filter="life">📮 생활·교통</button>
+    <button class="chip scenario" data-scenario="movein">✨ 자취 첫날 필수코스</button>
+    <button class="chip scenario" data-scenario="study">📖 공강·시험기간 스터디</button>
+  </div>
+
+  <div class="main-wrap">
+    <aside class="sidebar">
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="list">기관 목록 (<span id="countSpan">10</span>)</button>
+        <button class="tab-btn" data-tab="checklist">자취 적응 미션 ✅</button>
+      </div>
+      <div class="panel-content" id="listPanel"></div>
+      <div class="panel-content" id="checklistPanel" style="display:none;"></div>
+    </aside>
+
+    <div id="map">
+      <button class="map-fab" onclick="resetCenter()">🎯 한남대 정문 중심</button>
+    </div>
+
+    <!-- 선택 기관 상세 카드 -->
+    <div class="detail-drawer" id="detailDrawer">
+      <div class="drawer-header">
+        <div>
+          <span class="cat-tag" id="dCat">카테고리</span>
+          <span class="dist-badge" id="dDist">도보 5분</span>
+          <h3 id="dName" style="font-size:16px; margin-top:6px;">기관명</h3>
+        </div>
+        <button class="close-btn" onclick="closeDrawer()">✕</button>
+      </div>
+      <div class="info-row"><strong>📍 주소:</strong> <span id="dAddr"></span></div>
+      <div class="info-row"><strong>⏰ 운영:</strong> <span id="dHours"></span></div>
+      <div class="info-row"><strong>📞 연락처:</strong> <span id="dPhone"></span></div>
+      <div class="place-tip" id="dTip" style="margin-top:8px;"></div>
+      <div class="checklist-box" id="dDocs"></div>
+      <div class="action-btns">
+        <a id="kakaoLink" class="btn-nav btn-kakao" target="_blank" rel="noopener">카카오맵 길찾기</a>
+        <a id="naverLink" class="btn-nav btn-naver" target="_blank" rel="noopener">네이버지도 길찾기</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Kakao Maps JavaScript SDK (YOUR_KAKAO_JAVASCRIPT_KEY를 본인 키로 교체) -->
+  <script src="https://dapi.kakao.com/v2/maps/sdk.js?appkey=9f39fd18293c3c7850130c4ad25890f6&autoload=false"></script>
+  <script>
+    const PLACES = [
+      {
+        id: "ojeong-center",
+        name: "오정동 행정복지센터",
+        category: "admin",
+        catLabel: "행정·민원",
+        color: "#2563eb",
+        icon: "🏛️",
+        lat: 36.3524,
+        lng: 127.4192,
+        distance: "한남대 정문 도보 8분",
+        address: "대전 대덕구 한남로 38 (오정동)",
+        hours: "평일 09:00 ~ 18:00 (점심시간 교대근무)",
+        phone: "042-608-5611",
+        scenarios: ["movein"],
+        tip: "자취방 계약 후 전입신고와 확정일자를 한 번에 처리하는 곳입니다. 대형폐기물 스티커 구매 및 종량제 봉투 안내도 받을 수 있어요.",
+        docs: "🎒 준비물: 신분증, 주택임대차계약서 원본 (확정일자 수수료 600원)"
+      },
+      {
+        id: "daedeok-office",
+        name: "대덕구청 (종합민원실)",
+        category: "admin",
+        catLabel: "행정·민원",
+        color: "#2563eb",
+        icon: "🏢",
+        lat: 36.3466,
+        lng: 127.4157,
+        distance: "한남대 정문 도보 11분",
+        address: "대전 대덕구 대전로1033번길 20 (오정동)",
+        hours: "평일 09:00 ~ 18:00 (무인발급기 24시간 운영)",
+        phone: "042-608-6114",
+        scenarios: ["movein"],
+        tip: "여권 신규/재발급, 구청장학금 및 대덕구 청년 정책 상담이 가능합니다. 본관 1층 외부에 24시간 무인민원발급기가 있어 야간·주말에 유용합니다.",
+        docs: "🎒 여권 발급 시: 신분증, 여권용 사진 1매(6개월 이내), 기존 여권"
+      },
+      {
+        id: "hnu-kiosk",
+        name: "한남대 56주년기념관 무인민원발급기",
+        category: "admin",
+        catLabel: "행정·민원",
+        color: "#2563eb",
+        icon: "🖨️",
+        lat: 36.3547,
+        lng: 127.4215,
+        distance: "한남대 교내 (도보 2분)",
+        address: "대전 대덕구 한남로 70 (한남대학교 56주년기념관 1층)",
+        hours: "학기 중 평일 08:30 ~ 21:00 (건물 개방시간 내)",
+        phone: "042-629-7114",
+        scenarios: ["study"],
+        tip: "행정복지센터까지 나가지 않고 공강 시간에 주민등록등·초본, 가족관계증명서를 지문 인식으로 즉시 발급받을 수 있습니다.",
+        docs: "🎒 준비물: 본인 지문 인식 (신분증 불필요, 일부 서류 무료/소액 수수료)"
+      },
+      {
+        id: "hnu-library",
+        name: "한남대학교 중앙도서관",
+        category: "lib",
+        catLabel: "도서관·학습",
+        color: "#7c3aed",
+        icon: "📚",
+        lat: 36.3536,
+        lng: 127.4228,
+        distance: "한남대 교내 중심",
+        address: "대전 대덕구 한남로 70 (한남대학교 중앙도서관)",
+        hours: "자료실 평일 09:00~21:00 / 일반열람실 06:00~23:00 (시험기간 연장)",
+        phone: "042-629-7691",
+        scenarios: ["study"],
+        tip: "모바일 학생증 앱으로 좌석 배정 및 그룹스터디룸 예약이 가능합니다. 지역주민도 신분증 지참 시 출입증 발급 후 열람실 이용이 가능합니다.",
+        docs: "🎒 준비물: 모바일 학생증 (지역주민은 신분증 지참 안내데스크 문의)"
+      },
+      {
+        id: "ojeong-small-lib",
+        name: "오정동 작은도서관 (마을문고)",
+        category: "lib",
+        catLabel: "도서관·학습",
+        color: "#7c3aed",
+        icon: "📖",
+        lat: 36.3521,
+        lng: 127.4189,
+        distance: "한남대 정문 도보 8분",
+        address: "대전 대덕구 한남로 38 (오정동 행정복지센터 내)",
+        hours: "평일 09:00 ~ 18:00 (주말·공휴일 휴관)",
+        phone: "042-608-5615",
+        scenarios: ["study"],
+        tip: "동네 주민과 학생들이 조용히 책을 읽고 빌릴 수 있는 아담한 공간입니다. 대덕구 공공도서관 상호대차(책이음) 연계 도서 이용이 편리합니다.",
+        docs: "🎒 준비물: 대전시 통합도서회원증(책이음) 또는 신분증"
+      },
+      {
+        id: "daedeok-health",
+        name: "대덕구보건소",
+        category: "health",
+        catLabel: "보건·복지",
+        color: "#059669",
+        icon: "🏥",
+        lat: 36.3485,
+        lng: 127.4165,
+        distance: "한남대 정문 도보 10분",
+        address: "대전 대덕구 대전로1033번길 22 (오정동)",
+        hours: "평일 09:00 ~ 18:00 (점심시간 12:00~13:00)",
+        phone: "042-608-5411",
+        scenarios: [],
+        tip: "대학생·청년 대상 무료 체성분(인바디) 측정, 금연클리닉, 국가예방접종 및 건강상담을 받을 수 있어 자취생 건강관리에 좋습니다.",
+        docs: "🎒 준비물: 신분증 (인바디 측정은 운동복 또는 가벼운 복장 권장)"
+      },
+      {
+        id: "daedeok-mental",
+        name: "대덕구 정신건강복지센터",
+        category: "health",
+        catLabel: "보건·복지",
+        color: "#059669",
+        icon: "💚",
+        lat: 36.3483,
+        lng: 127.4168,
+        distance: "한남대 정문 도보 10분",
+        address: "대전 대덕구 대전로1033번길 22 (대덕구보건소 내)",
+        hours: "평일 09:00 ~ 18:00 (사전 전화 예약 권장)",
+        phone: "042-931-1671",
+        scenarios: [],
+        tip: "타지 생활 외로움, 학업·진로 스트레스, 수면 문제 등을 무료로 전문 상담받을 수 있는 기관입니다.",
+        docs: "🎒 이용 팁: 방문 전 전화로 상담 일정을 예약하면 대기 없이 이용 가능"
+      },
+      {
+        id: "ojeong-police",
+        name: "오정지구대 (대전대덕경찰서)",
+        category: "safety",
+        catLabel: "안전·치안",
+        color: "#dc2626",
+        icon: "🚨",
+        lat: 36.3502,
+        lng: 127.4201,
+        distance: "한남대 정문 도보 6분",
+        address: "대전 대덕구 한남로 12 (오정동)",
+        hours: "24시간 연중무휴",
+        phone: "042-623-0112",
+        scenarios: ["movein"],
+        tip: "한남대 원룸촌과 오정동 일대 치안을 담당합니다. 지갑·휴대폰 분실물 접수 및 야간 안심귀갓길 순찰 거점 위치를 확인할 수 있습니다.",
+        docs: "🎒 긴급신고: 112 / 분실물 조회: 경찰청 유실물 통합포털(LOST112)"
+      },
+      {
+        id: "ojeong-post",
+        name: "대전오정동우체국",
+        category: "life",
+        catLabel: "생활·교통",
+        color: "#d97706",
+        icon: "📮",
+        lat: 36.3511,
+        lng: 127.4208,
+        distance: "한남대 정문 도보 5분",
+        address: "대전 대덕구 한남로 24 (오정동)",
+        hours: "우편창구 09:00 ~ 18:00 / 금융창구 09:00 ~ 16:30",
+        phone: "042-624-0014",
+        scenarios: ["movein"],
+        tip: "본가로 짐을 보내거나 등기우편을 수령할 때 가장 가깝습니다. 우체국 알뜰폰 요금제 신청 및 체크카드 발급도 가능합니다.",
+        docs: "🎒 준비물: 등기 수령 시 본인 신분증 지참 필수"
+      },
+      {
+        id: "tashu-hnu",
+        name: "타슈 공영자전거 대여소 (한남대 정문)",
+        category: "life",
+        catLabel: "생활·교통",
+        color: "#d97706",
+        icon: "🚲",
+        lat: 36.3529,
+        lng: 127.4205,
+        distance: "한남대 정문 바로 앞",
+        address: "대전 대덕구 한남로 70 정문 인근 보도",
+        hours: "24시간 무인 대여 (대전시 공영자전거 앱 이용)",
+        phone: "1899-2282",
+        scenarios: ["study"],
+        tip: "대전 공영자전거 '타슈' 앱을 설치하면 기본 1시간 무료로 대여할 수 있어 오정동~홍도도서관~대전역 이동 시 버스보다 빠를 때가 많습니다.",
+        docs: "🎒 준비물: 스마트폰 '타슈' 앱 설치 및 본인인증"
+      }
+    ];
+
+    const MISSIONS = [
+      { id: "m1", text: "오정동 행정복지센터에서 전입신고 & 확정일자 받기", placeId: "ojeong-center" },
+      { id: "m2", text: "한남대 56주년기념관 무인민원발급기 위치 확인하기", placeId: "hnu-kiosk" },
+      { id: "m3", text: "대전시 공영자전거 '타슈' 앱 깔고 한남대 정문 대여소 확인", placeId: "tashu-hnu" },
+      { id: "m4", text: "대덕구보건소 방문해 무료 인바디(체성분) 측정해보기", placeId: "daedeok-health" },
+      { id: "m5", text: "자취방에서 가장 가까운 오정지구대 위치 익혀두기", placeId: "ojeong-police" }
+    ];
+
+    const CENTER_COORD = { lat: 36.3515, lng: 127.4198 };
+    let map = null;
+    let overlays = {};
+    let radiusCircle = null;
+    let currentFilter = "all";
+    let currentScenario = null;
+    let selectedPlaceId = null;
+
+    // 카카오맵 SDK 로드 후 초기화
+    kakao.maps.load(() => {
+      const container = document.getElementById('map');
+      const options = {
+        center: new kakao.maps.LatLng(CENTER_COORD.lat, CENTER_COORD.lng),
+        level: 4
+      };
+      map = new kakao.maps.Map(container, options);
+
+      // 한남대 정문 기준 도보 약 10분(반경 650m) 원형 가이드
+      radiusCircle = new kakao.maps.Circle({
+        center: new kakao.maps.LatLng(36.3532, 127.4207),
+        radius: 650,
+        strokeWeight: 2,
+        strokeColor: '#1e40af',
+        strokeOpacity: 0.7,
+        strokeStyle: 'dashed',
+        fillColor: '#3b82f6',
+        fillOpacity: 0.08
+      });
+      radiusCircle.setMap(map);
+
+      renderList();
+      renderChecklist();
+    });
+
+    function resetCenter() {
+      if (!map) return;
+      map.panTo(new kakao.maps.LatLng(CENTER_COORD.lat, CENTER_COORD.lng));
+      map.setLevel(4);
+    }
+
+    // 카카오 CustomOverlay로 커스텀 핀 렌더링
+    function renderOverlays(filteredPlaces) {
+      if (!map) return;
+      Object.values(overlays).forEach(ov => ov.setMap(null));
+      overlays = {};
+
+      filteredPlaces.forEach(place => {
+        const el = document.createElement('div');
+        el.className = `kakao-pin ${selectedPlaceId === place.id ? 'active' : ''}`;
+        el.style.backgroundColor = place.color;
+        el.textContent = `${place.icon} ${place.name.split(' ')[0]}`;
+        el.title = `${place.name} (${place.distance})`;
+        el.addEventListener('click', () => selectPlace(place.id));
+
+        const overlay = new kakao.maps.CustomOverlay({
+          position: new kakao.maps.LatLng(place.lat, place.lng),
+          content: el,
+          yAnchor: 1
+        });
+        overlay.setMap(map);
+        overlays[place.id] = overlay;
+      });
+    }
+
+    function renderList() {
+      const keyword = document.getElementById('searchInput').value.trim().toLowerCase();
+      const filtered = PLACES.filter(p => {
+        const matchCat = currentFilter === "all" || p.category === currentFilter;
+        const matchScenario = !currentScenario || p.scenarios.includes(currentScenario);
+        const matchKey = !keyword ||
+          p.name.toLowerCase().includes(keyword) ||
+          p.tip.toLowerCase().includes(keyword) ||
+          p.catLabel.toLowerCase().includes(keyword) ||
+          p.address.toLowerCase().includes(keyword);
+        return matchCat && matchScenario && matchKey;
+      });
+
+      document.getElementById('countSpan').textContent = filtered.length;
+      const listPanel = document.getElementById('listPanel');
+
+      if (filtered.length === 0) {
+        listPanel.innerHTML = `<p style="text-align:center; color:#64748b; padding:30px 10px; font-size:13px;">검색 조건에 맞는 기관이 없습니다.<br>필터를 초기화해 보세요.</p>`;
+      } else {
+        listPanel.innerHTML = filtered.map(p => `
+          <div class="place-card ${selectedPlaceId === p.id ? 'selected' : ''}" onclick="selectPlace('${p.id}')">
+            <div class="place-top">
+              <span class="cat-tag" style="background:${p.color}">${p.icon} ${p.catLabel}</span>
+              <span class="dist-badge">${p.distance}</span>
+            </div>
+            <div class="place-name">${p.name}</div>
+            <div class="place-addr">${p.address}</div>
+            <div class="place-tip">${p.tip}</div>
+          </div>
+        `).join('');
+      }
+
+      renderOverlays(filtered);
+    }
+
+    function selectPlace(id) {
+      const place = PLACES.find(p => p.id === id);
+      if (!place) return;
+
+      selectedPlaceId = id;
+      if (map) {
+        map.panTo(new kakao.maps.LatLng(place.lat, place.lng));
+        map.setLevel(3);
+      }
+
+      document.getElementById('dCat').textContent = `${place.icon} ${place.catLabel}`;
+      document.getElementById('dCat').style.background = place.color;
+      document.getElementById('dDist').textContent = place.distance;
+      document.getElementById('dName').textContent = place.name;
+      document.getElementById('dAddr').textContent = place.address;
+      document.getElementById('dHours').textContent = place.hours;
+      document.getElementById('dPhone').textContent = place.phone;
+      document.getElementById('dTip').textContent = place.tip;
+      document.getElementById('dDocs').textContent = place.docs;
+
+      const encodedName = encodeURIComponent(place.name);
+      document.getElementById('kakaoLink').href = `https://map.kakao.com/link/to/${encodedName},${place.lat},${place.lng}`;
+      document.getElementById('naverLink').href = `https://map.naver.com/v5/search/${encodedName}`;
+
+      document.getElementById('detailDrawer').classList.add('open');
+      renderList();
+    }
+
+    function closeDrawer() {
+      document.getElementById('detailDrawer').classList.remove('open');
+      selectedPlaceId = null;
+      renderList();
+    }
+
+    function renderChecklist() {
+      const saved = JSON.parse(localStorage.getItem('ojeong_missions') || '{}');
+      const panel = document.getElementById('checklistPanel');
+
+      panel.innerHTML = `
+        <p class="checklist-intro">오정동 자취·캠퍼스 생활을 시작할 때 꼭 해두면 좋은 5가지 미션입니다. 체크 상태는 브라우저에 자동 저장됩니다.</p>
+        ${MISSIONS.map(m => `
+          <div class="mission-item">
+            <input type="checkbox" ${saved[m.id] ? 'checked' : ''} onchange="toggleMission('${m.id}')" />
+            <div class="mission-text ${saved[m.id] ? 'done' : ''}">${m.text}</div>
+            <button class="mission-link" onclick="goMissionPlace('${m.placeId}')">위치보기</button>
+          </div>
+        `).join('')}
+      `;
+    }
+
+    function toggleMission(id) {
+      const saved = JSON.parse(localStorage.getItem('ojeong_missions') || '{}');
+      saved[id] = !saved[id];
+      localStorage.setItem('ojeong_missions', JSON.stringify(saved));
+      renderChecklist();
+    }
+
+    function goMissionPlace(placeId) {
+      currentFilter = "all";
+      currentScenario = null;
+      updateFilterUI();
+      selectPlace(placeId);
+    }
+
+    function updateFilterUI() {
+      document.querySelectorAll('.chip[data-filter]').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.filter === currentFilter && !currentScenario);
+      });
+      document.querySelectorAll('.chip[data-scenario]').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.scenario === currentScenario);
+      });
+    }
+
+    document.getElementById('filterBar').addEventListener('click', e => {
+      const btn = e.target.closest('.chip');
+      if (!btn) return;
+
+      if (btn.dataset.filter) {
+        currentFilter = btn.dataset.filter;
+        currentScenario = null;
+      } else if (btn.dataset.scenario) {
+        currentScenario = (currentScenario === btn.dataset.scenario) ? null : btn.dataset.scenario;
+        if (currentScenario) currentFilter = "all";
+      }
+      updateFilterUI();
+      renderList();
+    });
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const isList = btn.dataset.tab === 'list';
+        document.getElementById('listPanel').style.display = isList ? 'block' : 'none';
+        document.getElementById('checklistPanel').style.display = isList ? 'none' : 'block';
+      });
+    });
+
+    document.getElementById('searchInput').addEventListener('input', renderList);
+
+    document.addEventListener('keydown', e => {
+      if (document.activeElement.tagName === 'INPUT') {
+        if (e.key === 'Escape') document.activeElement.blur();
+        return;
+      }
+      if (e.key === '/') {
+        e.preventDefault();
+        document.getElementById('searchInput').focus();
+      } else if (e.key === 'Escape') {
+        closeDrawer();
+      } else if (['1', '2', '3', '4', '5'].includes(e.key)) {
+        const mapKeys = { '1': 'all', '2': 'admin', '3': 'lib', '4': 'health', '5': 'safety' };
+        currentFilter = mapKeys[e.key];
+        currentScenario = null;
+        updateFilterUI();
+        renderList();
+      }
+    });
+  </script>
+</body>
+</html>
