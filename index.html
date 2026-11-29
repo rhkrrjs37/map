@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>오정·한남대권 새내기 생존 지도 (Kakao Map)</title>
+  <title>한남대학교 근처 동네 주민 서비스</title>
   <style>
     :root {
       --primary: #1e40af;
@@ -20,11 +20,10 @@
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Malgun Gothic', sans-serif; }
     body { background: var(--bg); color: var(--text); height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
 
-    /* 상단 헤더 */
     header {
       background: var(--card);
       border-bottom: 1px solid var(--border);
-      padding: 12px 16px;
+      padding: 10px 16px;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
@@ -41,39 +40,51 @@
       padding: 4px 8px;
       border-radius: 6px;
     }
-    .brand h1 { font-size: 17px; font-weight: 800; letter-spacing: -0.3px; }
-    .brand p { font-size: 12px; color: var(--muted); }
+    .brand h1 { font-size: 16.5px; font-weight: 800; letter-spacing: -0.3px; }
+    .brand p { font-size: 11.5px; color: var(--muted); }
 
-    /* 검색창 */
-    .search-box { position: relative; flex: 1; max-width: 340px; min-width: 200px; }
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: 1;
+      justify-content: flex-end;
+      min-width: 240px;
+    }
+    .search-box { position: relative; flex: 1; max-width: 340px; min-width: 170px; }
     .search-box input {
       width: 100%;
-      padding: 8px 34px 8px 12px;
+      padding: 8px 30px 8px 12px;
       border: 1.5px solid var(--border);
       border-radius: 8px;
-      font-size: 13.5px;
+      font-size: 13px;
       outline: none;
       transition: border-color 0.2s;
     }
     .search-box input:focus { border-color: var(--primary); }
     .search-shortcut {
-      position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
+      position: absolute; right: 9px; top: 50%; transform: translateY(-50%);
       font-size: 11px; color: var(--muted); background: #f1f5f9;
-      padding: 1px 6px; border-radius: 4px; border: 1px solid var(--border);
+      padding: 1px 5px; border-radius: 4px; border: 1px solid var(--border);
     }
 
-    /* 필터 & 시나리오 바 */
     .filter-bar {
       background: var(--card);
       border-bottom: 1px solid var(--border);
       padding: 8px 16px;
       display: flex;
+      align-items: center;
       gap: 8px;
       overflow-x: auto;
       white-space: nowrap;
       z-index: 999;
+      cursor: grab;
+      user-select: none;
+      -webkit-overflow-scrolling: touch;
     }
+    .filter-bar.dragging { cursor: grabbing; }
     .filter-bar::-webkit-scrollbar { display: none; }
+
     .chip {
       padding: 6px 12px;
       border-radius: 999px;
@@ -87,28 +98,58 @@
       display: inline-flex;
       align-items: center;
       gap: 5px;
+      flex-shrink: 0;
     }
     .chip:hover { background: #f1f5f9; }
     .chip.active { background: var(--primary); color: #fff; border-color: var(--primary); }
     .chip.scenario { border-style: dashed; border-color: #93c5fd; background: #eff6ff; color: #1d4ed8; }
     .chip.scenario.active { background: #1d4ed8; color: #fff; border-style: solid; }
 
-    /* 메인 레이아웃 */
+    .saved-file-chip {
+      padding: 5px 11px;
+      border-radius: 999px;
+      border: 2px solid rgba(255, 255, 255, 0.85);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.14);
+      flex-shrink: 0;
+      transition: transform 0.12s, box-shadow 0.12s;
+    }
+    .saved-file-chip:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 10px rgba(15, 23, 42, 0.22);
+    }
+    .saved-file-chip.active {
+      outline: 2px solid #0f172a;
+      outline-offset: 1px;
+    }
+
     .main-wrap { display: flex; flex: 1; overflow: hidden; position: relative; }
 
-    /* 좌측 리스트 & 체크리스트 패널 */
     .sidebar {
-      width: 370px;
+      width: 395px;
       background: var(--card);
       border-right: 1px solid var(--border);
       display: flex;
       flex-direction: column;
       overflow: hidden;
       z-index: 900;
+      transition: width 0.2s ease, min-width 0.2s ease;
     }
-    .tabs { display: flex; border-bottom: 1px solid var(--border); }
+    .sidebar.desktop-hidden {
+      width: 0 !important;
+      min-width: 0 !important;
+      border-right: none;
+    }
+    .sidebar-resizer { display: none; }
+    .tabs { display: flex; border-bottom: 1px solid var(--border); flex-shrink: 0; }
     .tab-btn {
-      flex: 1; padding: 10px; font-size: 13px; font-weight: 700;
+      flex: 1; padding: 10px 6px; font-size: 12.5px; font-weight: 700;
       background: none; border: none; cursor: pointer; color: var(--muted);
       border-bottom: 2px solid transparent;
     }
@@ -116,7 +157,6 @@
 
     .panel-content { flex: 1; overflow-y: auto; padding: 12px; }
 
-    /* 기관 카드 */
     .place-card {
       border: 1px solid var(--border);
       border-radius: 10px;
@@ -130,46 +170,369 @@
       border-color: var(--primary);
       box-shadow: 0 4px 12px rgba(30, 64, 175, 0.08);
     }
-    .place-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 6px; margin-bottom: 4px; }
+    .place-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 6px; margin-bottom: 4px; flex-wrap: wrap; }
     .cat-tag {
       font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 5px; color: #fff;
     }
-    .dist-badge { font-size: 11.5px; font-weight: 600; color: var(--primary); background: var(--primary-light); padding: 2px 7px; border-radius: 5px; }
+    .live-badge {
+      font-size: 10.5px; font-weight: 700; padding: 2px 6px; border-radius: 5px;
+      background: #fef3c7; color: #92400e; border: 1px solid #fcd34d;
+    }
+    .saved-folder-badge {
+      font-size: 10.5px; font-weight: 700; padding: 2px 7px; border-radius: 5px;
+      color: #fff;
+    }
+    .dist-badge { font-size: 11.5px; font-weight: 700; color: var(--primary); background: var(--primary-light); padding: 2px 7px; border-radius: 5px; }
     .place-name { font-size: 15px; font-weight: 700; margin: 4px 0; }
     .place-addr { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
     .place-tip {
       font-size: 12.5px; line-height: 1.45; background: #f8fafc;
       padding: 8px 10px; border-radius: 6px; border-left: 3px solid var(--primary);
+      white-space: pre-line;
     }
 
-    /* 체크리스트 탭 */
-    .checklist-intro { font-size: 12.5px; color: var(--muted); margin-bottom: 12px; line-height: 1.5; }
-    .mission-item {
-      display: flex; align-items: flex-start; gap: 10px;
-      padding: 10px; border: 1px solid var(--border); border-radius: 8px; margin-bottom: 8px;
+    .cal-box {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      background: #fff;
+      margin-bottom: 12px;
+    }
+    .cal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+    .cal-title { font-size: 14px; font-weight: 800; color: var(--text); }
+    .cal-nav-btn {
+      background: #f1f5f9;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 4px 9px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .cal-nav-btn:hover { background: #e2e8f0; }
+    .cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 3px;
+      text-align: center;
+    }
+    .cal-dow {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      padding: 4px 0;
+    }
+    .cal-dow:first-child { color: #dc2626; }
+    .cal-dow:last-child { color: #2563eb; }
+    .cal-day {
+      position: relative;
+      height: 34px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      background: #fff;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+    .cal-day:hover { background: #f1f5f9; }
+    .cal-day.empty { cursor: default; background: transparent; }
+    .cal-day.today { border-color: #93c5fd; color: var(--primary); font-weight: 800; }
+    .cal-day.selected { background: var(--primary); color: #fff; font-weight: 800; }
+    .cal-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: #059669;
+      margin-top: 2px;
+    }
+    .cal-day.selected .cal-dot { background: #fde047; }
+
+    .todo-form {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      background: #f8fafc;
+      margin-bottom: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .todo-date-label {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--primary);
+    }
+    .todo-form input, .todo-form select {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 12.5px;
+      background: #fff;
+      outline: none;
+    }
+    .todo-form input:focus, .todo-form select:focus { border-color: var(--primary); }
+    .todo-add-btn {
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: none;
+      background: var(--primary);
+      color: #fff;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .todo-add-btn:hover { background: #1d4ed8; }
+
+    .todo-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 10px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #fff;
+      margin-bottom: 8px;
+    }
+    .todo-item input[type="checkbox"] {
+      margin-top: 3px;
+      width: 16px;
+      height: 16px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+    .todo-body { flex: 1; min-width: 0; }
+    .todo-title { font-size: 13px; font-weight: 700; word-break: keep-all; }
+    .todo-title.done { text-decoration: line-through; color: var(--muted); }
+    .todo-place-row {
+      margin-top: 5px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .todo-place-badge {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--primary);
+      background: var(--primary-light);
+      padding: 3px 7px;
+      border-radius: 6px;
+      border: none;
+      cursor: pointer;
+    }
+    .todo-place-badge:hover { background: #dbeafe; }
+    .todo-del-btn {
+      background: #fee2e2;
+      color: #b91c1c;
+      border: none;
+      border-radius: 6px;
+      padding: 3px 7px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .folder-create-box {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      background: #f8fafc;
+      margin-bottom: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .folder-create-title { font-size: 12.5px; font-weight: 800; color: var(--text); }
+    .folder-input-row { display: flex; gap: 6px; align-items: center; }
+    .folder-input-row input[type="text"] {
+      flex: 1;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 12.5px;
       background: #fff;
     }
-    .mission-item input[type="checkbox"] { margin-top: 3px; width: 16px; height: 16px; accent-color: var(--accent); cursor: pointer; }
-    .mission-text { flex: 1; font-size: 13px; }
-    .mission-text.done { text-decoration: line-through; color: var(--muted); }
-    .mission-link {
-      font-size: 11px; color: var(--primary); font-weight: 700; cursor: pointer;
-      background: var(--primary-light); border: none; padding: 4px 8px; border-radius: 5px;
+    .color-palette { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+    .color-dot-btn {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 2px solid #fff;
+      box-shadow: 0 0 0 1px #cbd5e1;
+      cursor: pointer;
+    }
+    .color-dot-btn.selected { box-shadow: 0 0 0 2.5px #0f172a; transform: scale(1.08); }
+    .folder-card {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      background: #fff;
+      margin-bottom: 10px;
+    }
+    .folder-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+    .folder-name-wrap { display: flex; align-items: center; gap: 7px; font-size: 13.5px; font-weight: 800; }
+    .folder-swatch { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+    .folder-place-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.65);
+      border-radius: 999px;
+      padding: 4px 9px;
+      font-size: 11.5px;
+      font-weight: 700;
+      margin: 0 5px 5px 0;
+      cursor: pointer;
+    }
+    .folder-remove-x {
+      background: rgba(15, 23, 42, 0.25);
+      border: none;
+      color: #fff;
+      border-radius: 50%;
+      width: 16px;
+      height: 16px;
+      font-weight: 800;
+      font-size: 10px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
     }
 
-    /* 지도 영역 */
+    .folder-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.48);
+      z-index: 2000;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .folder-modal-backdrop.open { display: flex; }
+    .folder-modal {
+      width: 100%;
+      max-width: 360px;
+      background: #fff;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      box-shadow: 0 18px 40px rgba(15, 23, 42, 0.28);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .folder-modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .folder-modal-title { font-size: 15px; font-weight: 800; }
+    .folder-modal-sub { font-size: 12px; color: var(--muted); line-height: 1.45; }
+    .folder-pick-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      max-height: 240px;
+      overflow-y: auto;
+    }
+    .folder-pick-btn {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text);
+      text-align: left;
+    }
+    .folder-pick-btn:hover {
+      border-color: var(--primary);
+      background: var(--primary-light);
+    }
+    .folder-pick-left { display: flex; align-items: center; gap: 8px; }
+    .folder-pick-count { font-size: 11px; color: var(--muted); font-weight: 700; }
+    .danger-confirm-btn {
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: none;
+      background: #dc2626;
+      color: #fff;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .danger-confirm-btn:hover { background: #b91c1c; }
+
     #map { flex: 1; height: 100%; position: relative; }
 
-    /* 지도 제어 버튼 (한남대 정문 중심 복귀) */
-    .map-fab {
+    .sidebar-toggle-fab {
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      z-index: 520;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .sidebar-toggle-fab:hover { background: #f8fafc; }
+
+    .map-controls {
       position: absolute; top: 14px; right: 14px; z-index: 500;
+      display: flex; flex-direction: column; gap: 6px; align-items: flex-end;
+    }
+    .map-fab {
       background: #fff; border: 1px solid var(--border); border-radius: 8px;
       padding: 8px 12px; font-size: 12px; font-weight: 700; cursor: pointer;
       box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+      color: var(--text);
     }
     .map-fab:hover { background: #f8fafc; }
+    .map-fab.active-loc { background: #ecfdf5; border-color: #10b981; color: #047857; }
 
-    /* 카카오 커스텀 오버레이 마커 */
+    .my-loc-pin {
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: #0f172a;
+      color: #38bdf8;
+      font-size: 12px;
+      font-weight: 800;
+      border: 2px solid #38bdf8;
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.35);
+      white-space: nowrap;
+    }
+
     .kakao-pin {
       padding: 5px 10px;
       border-radius: 999px;
@@ -180,20 +543,22 @@
       box-shadow: 0 3px 10px rgba(0,0,0,0.25);
       cursor: pointer;
       white-space: nowrap;
-      transform: translateY(-8px);
+      transform: translateY(0);
+      transform-origin: center bottom;
       transition: transform 0.15s;
+      user-select: none;
     }
     .kakao-pin:hover, .kakao-pin.active {
-      transform: translateY(-12px) scale(1.06);
+      transform: translateY(0) scale(1.06);
       outline: 2px solid #0f172a;
+      z-index: 30;
     }
 
-    /* 플로팅 상세 카드 */
     .detail-drawer {
       position: absolute;
-      bottom: 20px;
+      bottom: 84px;
       right: 20px;
-      width: 360px;
+      width: 380px;
       max-width: calc(100% - 40px);
       background: #fff;
       border-radius: 14px;
@@ -206,29 +571,294 @@
     .detail-drawer.open { display: block; animation: slideUp 0.2s ease-out; }
     @keyframes slideUp { from { transform: translateY(15px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
 
-    .drawer-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px; }
+    .drawer-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 8px; }
+    .drawer-top-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .save-place-btn {
+      background: #eff6ff;
+      color: #1e40af;
+      border: 1px solid #93c5fd;
+      border-radius: 8px;
+      padding: 5px 9px;
+      font-size: 11.5px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .save-place-btn:hover { background: #dbeafe; }
+    .save-place-btn.saved {
+      background: #ecfdf5;
+      color: #047857;
+      border-color: #6ee7b7;
+    }
+    .save-place-btn.saved:hover {
+      background: #fee2e2;
+      color: #b91c1c;
+      border-color: #fca5a5;
+    }
     .close-btn { background: #f1f5f9; border: none; width: 28px; height: 28px; border-radius: 50%; cursor: pointer; font-weight: 700; }
     .info-row { font-size: 12.5px; margin-bottom: 5px; color: #334155; }
     .info-row strong { color: var(--text); }
+    .route-box {
+      margin-top: 8px; padding: 9px 11px; background: #f0f9ff;
+      border: 1px solid #bae6fd; border-radius: 8px; font-size: 12px; color: #0c4a6e;
+      line-height: 1.5; white-space: pre-line;
+    }
     .checklist-box {
       margin-top: 8px; padding: 8px 10px; background: #fffbeb;
       border: 1px solid #fde68a; border-radius: 8px; font-size: 12px; color: #92400e;
+      white-space: pre-line;
     }
-    .action-btns { display: flex; gap: 8px; margin-top: 12px; }
+    .action-btns { display: flex; gap: 6px; margin-top: 12px; }
     .btn-nav {
-      flex: 1; text-align: center; padding: 9px; border-radius: 8px;
-      font-size: 12.5px; font-weight: 700; text-decoration: none;
+      flex: 1; text-align: center; padding: 9px 6px; border-radius: 8px;
+      font-size: 12px; font-weight: 700; text-decoration: none;
     }
     .btn-kakao { background: #fee500; color: #191919; }
+    .btn-kakao-share { background: #fef08a; color: #191919; border: 1px solid #eab308; }
     .btn-naver { background: #03c75a; color: #fff; }
 
-    /* 반응형 (모바일 대응) */
+    .bot-launcher {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      z-index: 1200;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 11px 15px;
+      border-radius: 999px;
+      border: none;
+      background: var(--primary);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 8px 20px rgba(30, 64, 175, 0.32);
+      transition: transform 0.15s, background 0.15s;
+    }
+    .bot-launcher:hover { transform: translateY(-2px); background: #1d4ed8; }
+
+    .bot-window {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      width: 360px;
+      max-width: calc(100vw - 24px);
+      height: 495px;
+      max-height: calc(100dvh - 90px);
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: 0 14px 32px rgba(15, 23, 42, 0.24);
+      z-index: 1250;
+      display: none;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .bot-window.open { display: flex; animation: slideUp 0.18s ease-out; }
+
+    .bot-head {
+      background: var(--primary);
+      color: #fff;
+      padding: 11px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .bot-head-title { font-size: 13.5px; font-weight: 800; display: flex; align-items: center; gap: 6px; }
+    .bot-head-sub { font-size: 11px; opacity: 0.88; margin-top: 2px; }
+    .bot-close {
+      background: rgba(255,255,255,0.18);
+      color: #fff;
+      border: none;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      cursor: pointer;
+      font-weight: 700;
+    }
+
+    .bot-quick {
+      padding: 8px 10px;
+      background: #f8fafc;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      white-space: nowrap;
+      cursor: grab;
+      user-select: none;
+    }
+    .bot-quick.dragging { cursor: grabbing; }
+    .bot-quick::-webkit-scrollbar { display: none; }
+    .bot-qbtn {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 9px;
+      border-radius: 999px;
+      border: 1px solid #bfdbfe;
+      background: #eff6ff;
+      color: #1d4ed8;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .bot-qbtn:hover { background: #dbeafe; }
+
+    .bot-msgs {
+      flex: 1;
+      overflow-y: auto;
+      padding: 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      background: #f8fafc;
+    }
+    .msg-row { display: flex; flex-direction: column; max-width: 92%; }
+    .msg-row.user { align-self: flex-end; }
+    .msg-row.bot { align-self: flex-start; }
+    .msg-bubble {
+      padding: 8px 11px;
+      border-radius: 12px;
+      font-size: 12.5px;
+      line-height: 1.5;
+      word-break: keep-all;
+      white-space: pre-line;
+    }
+    .msg-row.user .msg-bubble {
+      background: var(--primary);
+      color: #fff;
+      border-bottom-right-radius: 3px;
+    }
+    .msg-row.bot .msg-bubble {
+      background: #fff;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-bottom-left-radius: 3px;
+    }
+
+    .rec-card {
+      margin-top: 6px;
+      background: #fff;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 9px 10px;
+    }
+    .rec-card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 6px;
+    }
+    .rec-name { font-size: 12.5px; font-weight: 800; color: var(--text); }
+    .rec-save-btn {
+      padding: 3px 7px;
+      border-radius: 6px;
+      border: 1px solid #93c5fd;
+      background: #eff6ff;
+      color: #1e40af;
+      font-size: 10.5px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .rec-save-btn.saved {
+      background: #ecfdf5;
+      color: #047857;
+      border-color: #6ee7b7;
+    }
+    .rec-save-btn.saved:hover {
+      background: #fee2e2;
+      color: #b91c1c;
+      border-color: #fca5a5;
+    }
+    .rec-meta { font-size: 11px; color: var(--muted); margin: 3px 0 6px; }
+    .rec-actions { display: flex; gap: 5px; }
+    .rec-btn {
+      flex: 1;
+      padding: 5px 6px;
+      border-radius: 6px;
+      border: none;
+      font-size: 10.5px;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+      text-align: center;
+    }
+    .rec-go { background: var(--primary-light); color: var(--primary); }
+    .rec-how { background: #ecfdf5; color: #047857; }
+    .rec-map { background: var(--kakao); color: #191919; }
+
+    .bot-form {
+      display: flex;
+      gap: 6px;
+      padding: 8px 10px;
+      border-top: 1px solid var(--border);
+      background: #fff;
+    }
+    .bot-form input {
+      flex: 1;
+      padding: 7px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 12.5px;
+      outline: none;
+    }
+    .bot-form input:focus { border-color: var(--primary); }
+    .bot-form button {
+      padding: 7px 12px;
+      border-radius: 8px;
+      border: none;
+      background: var(--primary);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
     @media (max-width: 768px) {
-      .main-wrap { flex-direction: column-reverse; }
-      .sidebar { width: 100%; height: 46%; border-right: none; border-top: 1px solid var(--border); }
-      #map { height: 54%; }
-      .detail-drawer { bottom: 12px; right: 12px; left: 12px; width: auto; max-width: none; }
+      header { padding: 8px 12px; }
+      .brand { display: none; }
+      .header-right { min-width: 0; width: 100%; justify-content: space-between; }
+      .search-box { max-width: none; min-width: 0; flex: 1; }
+      .filter-bar { padding: 6px 12px; }
       .search-shortcut { display: none; }
+      .sidebar-toggle-fab { display: none; }
+
+      .main-wrap { flex-direction: column-reverse; }
+      .sidebar {
+        width: 100%;
+        height: 44dvh;
+        min-height: 62px;
+        max-height: 72dvh;
+        border-right: none;
+        border-top: 1px solid var(--border);
+        border-radius: 14px 14px 0 0;
+        box-shadow: 0 -4px 14px rgba(15, 23, 42, 0.08);
+      }
+      .sidebar.collapsed .panel-content { display: none !important; }
+      .sidebar-resizer {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        height: 22px;
+        background: var(--card);
+        border-bottom: 1px solid var(--border);
+        cursor: ns-resize;
+        touch-action: none;
+        user-select: none;
+        flex-shrink: 0;
+      }
+      .sidebar-resizer::before {
+        content: "";
+        width: 40px;
+        height: 4px;
+        border-radius: 999px;
+        background: #cbd5e1;
+      }
+      #map { flex: 1; height: auto; min-height: 160px; }
+      .detail-drawer { bottom: 72px; right: 12px; left: 12px; width: auto; max-width: none; }
+      .bot-launcher { right: 14px; bottom: 14px; padding: 10px 13px; font-size: 12px; }
+      .bot-window { right: 12px; left: 12px; bottom: 12px; width: auto; }
     }
   </style>
 </head>
@@ -236,302 +866,1982 @@
 
   <header>
     <div class="brand">
-      <span class="brand-badge">KAKAO MAP · 오정·한남대권</span>
+      <span class="brand-badge">한남대 반경 2km 이내</span>
       <div>
-        <h1>걸어서 15분, 오정동 새내기 생존 지도</h1>
-        <p>타 지역 전입자 & 한남대 신입생을 위한 공공·생활 인프라 가이드</p>
+        <h1>한남대학교 근처 동네 주민 서비스</h1>
+        <p id="locStatusText">내 위치 확인 대기 중 (기준: 한남대학교)</p>
       </div>
     </div>
-    <div class="search-box">
-      <input type="text" id="searchInput" placeholder="전입신고, 인바디, 도서관, 타슈 검색..." />
-      <span class="search-shortcut">/</span>
+    <div class="header-right">
+      <div class="search-box">
+        <input type="text" id="searchInput" placeholder="등록/미등록 장소·약국·병원·음식·카페 검색..." />
+        <span class="search-shortcut">/</span>
+      </div>
     </div>
   </header>
 
-  <div class="filter-bar" id="filterBar">
-    <button class="chip active" data-filter="all">전체 (1)</button>
-    <button class="chip" data-filter="admin">🏛️ 행정·민원 (2)</button>
-    <button class="chip" data-filter="lib">📚 도서관·학습 (3)</button>
-    <button class="chip" data-filter="health">🏥 보건·복지 (4)</button>
-    <button class="chip" data-filter="safety">🚨 안전·치안 (5)</button>
-    <button class="chip" data-filter="life">📮 생활·교통</button>
-    <button class="chip scenario" data-scenario="movein">✨ 자취 첫날 필수코스</button>
-    <button class="chip scenario" data-scenario="study">📖 공강·시험기간 스터디</button>
+  <div class="filter-bar" id="filterBar" title="좌·우로 드래그해서 넘기세요">
+    <button class="chip active" data-filter="all">전체 (<span id="allCountChip">0</span>)</button>
+    <button class="chip" data-filter="food">🍽️ 음식</button>
+    <button class="chip" data-filter="cafe">☕ 카페</button>
+    <button class="chip" data-filter="fitness">💪 운동·헬스</button>
+    <button class="chip" data-filter="health">🏥 병원·의료</button>
+    <button class="chip" data-filter="lib">📚 도서관·교내</button>
+    <button class="chip" data-filter="admin">🏛️ 행정·공공</button>
+    <button class="chip" data-filter="welfare">🤝 복지·주간보호</button>
+    <button class="chip" data-filter="life">📮 우편·치안·생활</button>
+    <button class="chip scenario" data-scenario="campus">🏫 한남대 교내·정문</button>
+    <button class="chip scenario" data-scenario="hongdo">📍 홍도·중리·오정</button>
+    <span id="topSavedFilesGroup" style="display:inline-flex; align-items:center; gap:6px;"></span>
   </div>
 
   <div class="main-wrap">
-    <aside class="sidebar">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-resizer" id="sidebarResizer" title="위아래로 드래그해 기관 창 크기 조절" aria-label="2km 이내 기관 창 크기 조절"></div>
       <div class="tabs">
-        <button class="tab-btn active" data-tab="list">기관 목록 (<span id="countSpan">10</span>)</button>
-        <button class="tab-btn" data-tab="checklist">자취 적응 미션 ✅</button>
+        <button class="tab-btn active" data-tab="list">2km 이내 기관 (<span id="countSpan">0</span>)</button>
+        <button class="tab-btn" data-tab="calendar">일정 캘린더 📅</button>
+        <button class="tab-btn" data-tab="folders">내 폴더 📁 (<span id="folderCountSpan">0</span>)</button>
       </div>
       <div class="panel-content" id="listPanel"></div>
-      <div class="panel-content" id="checklistPanel" style="display:none;"></div>
+      <div class="panel-content" id="calendarPanel" style="display:none;"></div>
+      <div class="panel-content" id="foldersPanel" style="display:none;"></div>
     </aside>
 
     <div id="map">
-      <button class="map-fab" onclick="resetCenter()">🎯 한남대 정문 중심</button>
+      <button type="button" class="sidebar-toggle-fab" id="desktopSidebarToggleBtn" onclick="toggleDesktopSidebar()">◀ 창 숨기기</button>
+      <div class="map-controls">
+        <button class="map-fab" id="myLocBtn" onclick="locateUser(true)">📍 내 위치 확인</button>
+        <button class="map-fab" onclick="resetCenter()">🎯 한남대 중심 보기</button>
+      </div>
     </div>
 
-    <!-- 선택 기관 상세 카드 -->
     <div class="detail-drawer" id="detailDrawer">
       <div class="drawer-header">
         <div>
           <span class="cat-tag" id="dCat">카테고리</span>
-          <span class="dist-badge" id="dDist">도보 5분</span>
+          <span class="dist-badge" id="dDist">직선 거리</span>
+          <span class="saved-folder-badge" id="dFolderBadge" style="display:none;"></span>
           <h3 id="dName" style="font-size:16px; margin-top:6px;">기관명</h3>
         </div>
-        <button class="close-btn" onclick="closeDrawer()">✕</button>
+        <div class="drawer-top-actions">
+          <button type="button" class="save-place-btn" id="drawerSaveBtn" onclick="handleSaveButtonClick(selectedPlaceId)">⭐ 저장</button>
+          <button class="close-btn" onclick="closeDrawer()">✕</button>
+        </div>
       </div>
       <div class="info-row"><strong>📍 주소:</strong> <span id="dAddr"></span></div>
       <div class="info-row"><strong>⏰ 운영:</strong> <span id="dHours"></span></div>
-      <div class="info-row"><strong>📞 연락처:</strong> <span id="dPhone"></span></div>
+      <div class="route-box" id="dRoute">실시간 도보 거리를 계산 중입니다...</div>
       <div class="place-tip" id="dTip" style="margin-top:8px;"></div>
       <div class="checklist-box" id="dDocs"></div>
       <div class="action-btns">
-        <a id="kakaoLink" class="btn-nav btn-kakao" target="_blank" rel="noopener">카카오맵 길찾기</a>
-        <a id="naverLink" class="btn-nav btn-naver" target="_blank" rel="noopener">네이버지도 길찾기</a>
+        <a id="kakaoShareLink" class="btn-nav btn-kakao-share" target="_blank" rel="noopener">장소 바로가기</a>
+        <a id="kakaoLink" class="btn-nav btn-kakao" target="_blank" rel="noopener">카카오 길찾기</a>
+        <a id="naverLink" class="btn-nav btn-naver" target="_blank" rel="noopener">네이버 지도</a>
       </div>
     </div>
   </div>
 
-  <!-- Kakao Maps JavaScript SDK (YOUR_KAKAO_JAVASCRIPT_KEY를 본인 키로 교체) -->
+  <!-- 폴더 선택 / 폴더 생성 / 2중 확인 모달 -->
+  <div class="folder-modal-backdrop" id="folderModalBackdrop" onclick="if(event.target===this) closeFolderModal();">
+    <div class="folder-modal" role="dialog" aria-modal="true" aria-labelledby="folderModalTitle">
+      <div class="folder-modal-head">
+        <div class="folder-modal-title" id="folderModalTitle">폴더 선택</div>
+        <button type="button" class="close-btn" onclick="closeFolderModal()">✕</button>
+      </div>
+      <div class="folder-modal-sub" id="folderModalSub"></div>
+      <div id="folderModalBody"></div>
+    </div>
+  </div>
+
+  <button class="bot-launcher" id="botLauncher" onclick="toggleBot(true)" aria-label="AI 챗봇 열기">
+    <span>✨</span>
+    <span>AI 챗봇</span>
+  </button>
+
+  <section class="bot-window" id="botWindow" aria-label="한남대학교 근처 동네 주민 서비스 AI 챗봇">
+    <div class="bot-head">
+      <div>
+        <div class="bot-head-title">
+          <span>✨ 한남대 동네 주민 AI 챗봇</span>
+        </div>
+        <div class="bot-head-sub">주의사항·이용 팁·주변 병원·주변 약국 검색</div>
+      </div>
+      <button type="button" class="bot-close" onclick="toggleBot(false)" aria-label="챗봇 닫기">✕</button>
+    </div>
+
+    <div class="bot-quick" id="botQuickBar" title="좌·우로 드래그해서 넘기세요">
+      <button class="bot-qbtn" type="button" onclick="sendBotPrompt('주의사항')">1. 주의사항</button>
+      <button class="bot-qbtn" type="button" onclick="sendBotPrompt('이용 팁')">2. 이용 팁</button>
+      <button class="bot-qbtn" type="button" onclick="sendBotPrompt('주변 병원')">3. 주변 병원</button>
+      <button class="bot-qbtn" type="button" onclick="sendBotPrompt('주변 약국')">4. 주변 약국</button>
+    </div>
+
+    <div class="bot-msgs" id="botMsgs"></div>
+
+    <form class="bot-form" id="botForm">
+      <input type="text" id="botInput" placeholder="예: 주변 약국, 주변 병원, 주의사항, 이용 팁..." autocomplete="off" />
+      <button type="submit" id="botSendBtn">전송</button>
+    </form>
+  </section>
+
+  <!-- Kakao Maps JavaScript SDK -->
   <script src="https://dapi.kakao.com/v2/maps/sdk.js?appkey=9f39fd18293c3c7850130c4ad25890f6&autoload=false"></script>
   <script>
-    const PLACES = [
+    const KAKAO_REST_API_KEY = "2a83a83d00cdc640da6c724f4bf1e4c1";
+    const GEMINI_API_KEY = "";
+
+    const HOLIDAY_NOTICE = "임시 휴일 혹은 공휴일은 표시되지 않기에 주의하세요.";
+    const RESERVATION_TIP = "예약 서비스는 네이버 지도 버튼을 통해 이용해주세요.";
+
+    function appendHolidayNotice(text) {
+      const base = (text || "").trim();
+      if (!base) return HOLIDAY_NOTICE;
+      return base.includes(HOLIDAY_NOTICE) ? base : `${base} ${HOLIDAY_NOTICE}`;
+    }
+
+    function appendReservationTip(text) {
+      const base = (text || "").trim();
+      if (!base) return RESERVATION_TIP;
+      return base.includes(RESERVATION_TIP) ? base : `${base}\n${RESERVATION_TIP}`;
+    }
+
+    const HNU_CENTER = { lat: 36.3538, lng: 127.4215 };
+    const MAX_DISTANCE_METERS = 2000;
+
+    let userLocation = null;
+    let userLocOverlay = null;
+    let discoveredUnregisteredPlaces = [];
+    let searchDebounceTimer = null;
+    const walkCache = new Map();
+
+    function attachHorizontalDragScroll(el) {
+      if (!el) return;
+      let isMouseDown = false;
+      let startX = 0;
+      let startScrollLeft = 0;
+      let moved = false;
+
+      el.addEventListener('mousedown', (e) => {
+        if (e.button !== 0) return;
+        isMouseDown = true;
+        moved = false;
+        startX = e.pageX - el.offsetLeft;
+        startScrollLeft = el.scrollLeft;
+        el.classList.add('dragging');
+      });
+
+      window.addEventListener('mousemove', (e) => {
+        if (!isMouseDown) return;
+        const x = e.pageX - el.offsetLeft;
+        const walk = (x - startX) * 1.3;
+        if (Math.abs(walk) > 4) moved = true;
+        el.scrollLeft = startScrollLeft - walk;
+      });
+
+      window.addEventListener('mouseup', () => {
+        if (!isMouseDown) return;
+        isMouseDown = false;
+        el.classList.remove('dragging');
+        if (moved) {
+          const preventOnce = (ev) => {
+            ev.preventDefault();
+            ev.stopPropagation();
+          };
+          el.addEventListener('click', preventOnce, { capture: true, once: true });
+          setTimeout(() => el.removeEventListener('click', preventOnce, { capture: true }), 50);
+        }
+      });
+    }
+
+    attachHorizontalDragScroll(document.getElementById('filterBar'));
+    attachHorizontalDragScroll(document.getElementById('botQuickBar'));
+
+    const FOLDER_STORAGE_KEY = "hnu_custom_place_folders_v1";
+    const FOLDER_COLORS = [
+      { label: "로열블루", hex: "#2563eb" },
+      { label: "에메랄드", hex: "#059669" },
+      { label: "로즈레드", hex: "#e11d48" },
+      { label: "앰버오렌지", hex: "#d97706" },
+      { label: "퍼플", hex: "#7c3aed" },
+      { label: "스카이", hex: "#0284c7" }
+    ];
+    let selectedNewFolderColor = FOLDER_COLORS[0].hex;
+    let pendingTargetPlaceIdForModal = null;
+    let activeSavedFilePlaceId = null;
+
+    function loadFoldersData() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(FOLDER_STORAGE_KEY) || "null");
+        if (raw && Array.isArray(raw.folders)) {
+          return {
+            folders: raw.folders,
+            savedPlaces: raw.savedPlaces || {}
+          };
+        }
+      } catch (_) {}
+      return { folders: [], savedPlaces: {} };
+    }
+
+    function saveFoldersData(data) {
+      localStorage.setItem(FOLDER_STORAGE_KEY, JSON.stringify(data));
+    }
+
+    let foldersState = loadFoldersData();
+
+    function getSortedFolders() {
+      return [...foldersState.folders].sort((a, b) => {
+        const countA = Object.values(foldersState.savedPlaces).filter(sp => sp.folderId === a.id).length;
+        const countB = Object.values(foldersState.savedPlaces).filter(sp => sp.folderId === b.id).length;
+        if (countB !== countA) return countB - countA;
+        return a.name.localeCompare(b.name, "ko");
+      });
+    }
+
+    function getSortedSavedFileEntries() {
+      const sortedFolders = getSortedFolders();
+      const folderOrderMap = new Map();
+      sortedFolders.forEach((f, idx) => folderOrderMap.set(f.id, idx));
+
+      return Object.values(foldersState.savedPlaces)
+        .filter(entry => entry && entry.placeSnapshot)
+        .map(entry => {
+          const folder = foldersState.folders.find(f => f.id === entry.folderId) || {
+            id: entry.folderId,
+            name: "폴더",
+            color: "#2563eb"
+          };
+          return {
+            folder,
+            place: entry.placeSnapshot,
+            folderRank: folderOrderMap.has(folder.id) ? folderOrderMap.get(folder.id) : 999
+          };
+        })
+        .sort((a, b) => {
+          if (a.folderRank !== b.folderRank) return a.folderRank - b.folderRank;
+          return a.place.name.localeCompare(b.place.name, "ko");
+        });
+    }
+
+    function renderTopSavedFilesBar() {
+      const group = document.getElementById('topSavedFilesGroup');
+      if (!group) return;
+      const entries = getSortedSavedFileEntries();
+
+      if (entries.length === 0) {
+        group.innerHTML = "";
+        return;
+      }
+
+      group.innerHTML = entries.map(({ folder, place }) => {
+        const isActive = activeSavedFilePlaceId === place.id;
+        return `
+          <button
+            type="button"
+            class="saved-file-chip ${isActive ? 'active' : ''}"
+            style="background-color:${folder.color}; border-color:${folder.color};"
+            title="${folder.name} · ${place.name}"
+            onclick="selectSavedFileFromTop('${place.id}')"
+          >
+            <span>📁</span>
+            <span>${folder.name}</span>
+            <span>·</span>
+            <span>${place.shortName || place.name}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function selectSavedFileFromTop(placeId) {
+      activeSavedFilePlaceId = placeId;
+      currentFilter = "all";
+      currentScenario = null;
+      updateFilterUI();
+      renderTopSavedFilesBar();
+      selectPlace(placeId, false, true);
+    }
+
+    function getFolderForPlace(placeId) {
+      const entry = foldersState.savedPlaces[placeId];
+      if (!entry) return null;
+      return foldersState.folders.find(f => f.id === entry.folderId) || null;
+    }
+
+    function isPlaceSaved(placeId) {
+      return Boolean(getFolderForPlace(placeId));
+    }
+
+    function refreshAfterFolderMutation(focusPlaceId = null, shouldPan = false) {
+      saveFoldersData(foldersState);
+      PLACES = loadPlacesWithin2Km();
+      document.getElementById('allCountChip').textContent = PLACES.length;
+      document.getElementById('folderCountSpan').textContent = foldersState.folders.length;
+      renderTopSavedFilesBar();
+      renderList();
+      renderFoldersPanel();
+      if (activeTab === 'calendar') renderCalendarPanel();
+      if (focusPlaceId && PLACES.some(p => p.id === focusPlaceId)) {
+        selectPlace(focusPlaceId, false, shouldPan);
+      }
+    }
+
+    function createCustomFolderFromNameAndColor(name, colorHex, placeToSaveAfter = null) {
+      const cleanName = (name || "").trim();
+      if (!cleanName) return null;
+      const newFolder = {
+        id: `folder_${Date.now()}`,
+        name: cleanName,
+        color: colorHex || FOLDER_COLORS[0].hex
+      };
+      foldersState.folders.push(newFolder);
+      saveFoldersData(foldersState);
+      document.getElementById('folderCountSpan').textContent = foldersState.folders.length;
+      renderTopSavedFilesBar();
+      renderFoldersPanel();
+
+      if (placeToSaveAfter) {
+        commitSavePlaceToFolder(placeToSaveAfter, newFolder.id);
+      }
+      return newFolder;
+    }
+
+    function createCustomFolder() {
+      const nameInput = document.getElementById('newFolderNameInput');
+      if (!nameInput) return;
+      const name = nameInput.value.trim();
+      if (!name) {
+        nameInput.focus();
+        return;
+      }
+      createCustomFolderFromNameAndColor(name, selectedNewFolderColor, null);
+      nameInput.value = "";
+    }
+
+    function changeFolderColor(folderId, hex) {
+      foldersState.folders = foldersState.folders.map(f =>
+        f.id === folderId ? { ...f, color: hex } : f
+      );
+      refreshAfterFolderMutation(selectedPlaceId, false);
+    }
+
+    function executeDeleteCustomFolder(folderId) {
+      foldersState.folders = foldersState.folders.filter(f => f.id !== folderId);
+      const removedPlaceIds = [];
+      Object.keys(foldersState.savedPlaces).forEach(pid => {
+        if (foldersState.savedPlaces[pid]?.folderId === folderId) {
+          removedPlaceIds.push(pid);
+          delete foldersState.savedPlaces[pid];
+        }
+      });
+
+      removedPlaceIds.forEach(pid => {
+        if (activeSavedFilePlaceId === pid) activeSavedFilePlaceId = null;
+        const isDefault = DEFAULT_PLACES.some(d => d.id === pid);
+        if (!isDefault && !discoveredUnregisteredPlaces.some(u => u.id === pid)) {
+          const snap = PLACES.find(p => p.id === pid);
+          if (snap) {
+            discoveredUnregisteredPlaces.push({ ...snap, isDynamic: true, isPinnedByUser: false });
+          }
+        }
+      });
+
+      closeFolderModal();
+      refreshAfterFolderMutation(null, false);
+      if (selectedPlaceId && !PLACES.some(p => p.id === selectedPlaceId)) {
+        closeDrawer();
+      } else if (selectedPlaceId) {
+        selectPlace(selectedPlaceId, false, false);
+      }
+    }
+
+    function confirmDeleteCustomFolder(folderId) {
+      const folder = foldersState.folders.find(f => f.id === folderId);
+      if (!folder) return;
+      const savedCount = Object.values(foldersState.savedPlaces).filter(sp => sp.folderId === folderId).length;
+
+      const backdrop = document.getElementById('folderModalBackdrop');
+      const titleEl = document.getElementById('folderModalTitle');
+      const subEl = document.getElementById('folderModalSub');
+      const bodyEl = document.getElementById('folderModalBody');
+
+      titleEl.textContent = "폴더 삭제 확인";
+      subEl.textContent = `"${folder.name}" 폴더를 정말 삭제할까요?${savedCount > 0 ? ` 폴더 안의 저장된 장소 ${savedCount}개도 함께 저장 해제됩니다.` : ""}`;
+      bodyEl.innerHTML = `
+        <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:6px;">
+          <button type="button" class="cal-nav-btn" onclick="closeFolderModal()">취소</button>
+          <button type="button" class="danger-confirm-btn" onclick="executeDeleteCustomFolder('${folder.id}')">한 번 더 확인 · 삭제</button>
+        </div>
+      `;
+      backdrop.classList.add('open');
+    }
+
+    function commitSavePlaceToFolder(placeId, folderId) {
+      const candidate =
+        PLACES.find(p => p.id === placeId) ||
+        discoveredUnregisteredPlaces.find(p => p.id === placeId) ||
+        foldersState.savedPlaces[placeId]?.placeSnapshot;
+
+      if (!candidate || !folderId) return;
+
+      const snapshot = { ...candidate, isDynamic: false, isPinnedByUser: true };
+      foldersState.savedPlaces[candidate.id] = {
+        folderId,
+        placeSnapshot: snapshot
+      };
+      activeSavedFilePlaceId = candidate.id;
+      discoveredUnregisteredPlaces = discoveredUnregisteredPlaces.filter(u => u.id !== candidate.id);
+      closeFolderModal();
+      refreshAfterFolderMutation(candidate.id, true);
+    }
+
+    function executeRemovePlaceFromFolder(placeId) {
+      if (!foldersState.savedPlaces[placeId]) return;
+      const snap = foldersState.savedPlaces[placeId].placeSnapshot;
+      delete foldersState.savedPlaces[placeId];
+      if (activeSavedFilePlaceId === placeId) activeSavedFilePlaceId = null;
+
+      const isDefault = DEFAULT_PLACES.some(d => d.id === placeId);
+      if (!isDefault && snap && !discoveredUnregisteredPlaces.some(u => u.id === placeId)) {
+        discoveredUnregisteredPlaces.push({ ...snap, isDynamic: true, isPinnedByUser: false });
+      }
+
+      closeFolderModal();
+      refreshAfterFolderMutation(null, false);
+      if (selectedPlaceId === placeId && !PLACES.some(p => p.id === placeId)) {
+        closeDrawer();
+      } else if (selectedPlaceId === placeId) {
+        selectPlace(placeId, false, false);
+      }
+    }
+
+    function confirmRemovePlaceFromFolder(placeId) {
+      const candidate = findAnyPlaceById(placeId);
+      const folder = getFolderForPlace(placeId);
+      if (!candidate || !folder) return;
+
+      const backdrop = document.getElementById('folderModalBackdrop');
+      const titleEl = document.getElementById('folderModalTitle');
+      const subEl = document.getElementById('folderModalSub');
+      const bodyEl = document.getElementById('folderModalBody');
+
+      titleEl.textContent = "저장 해제 확인";
+      subEl.textContent = `"${candidate.name}"을(를) "${folder.name}" 폴더 저장에서 정말 해제할까요?`;
+      bodyEl.innerHTML = `
+        <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:6px;">
+          <button type="button" class="cal-nav-btn" onclick="closeFolderModal()">취소</button>
+          <button type="button" class="danger-confirm-btn" onclick="executeRemovePlaceFromFolder('${placeId}')">한 번 더 확인 · 해제</button>
+        </div>
+      `;
+      backdrop.classList.add('open');
+    }
+
+    function openFolderModal(placeId, forceCreateView = false) {
+      const candidate = findAnyPlaceById(placeId);
+      if (!candidate) return;
+      pendingTargetPlaceIdForModal = placeId;
+
+      const backdrop = document.getElementById('folderModalBackdrop');
+      const titleEl = document.getElementById('folderModalTitle');
+      const subEl = document.getElementById('folderModalSub');
+      const bodyEl = document.getElementById('folderModalBody');
+
+      const sortedFolders = getSortedFolders();
+      const showCreateForm = forceCreateView || sortedFolders.length === 0;
+
+      if (showCreateForm) {
+        titleEl.textContent = sortedFolders.length === 0 ? "폴더가 없습니다 · 새 폴더 만들기" : "새 폴더 만들기";
+        subEl.textContent = `"${candidate.name}"을(를) 저장할 폴더의 이름과 색상을 정해 주세요.`;
+
+        const paletteHtml = FOLDER_COLORS.map(c => `
+          <button
+            type="button"
+            class="color-dot-btn ${selectedNewFolderColor === c.hex ? 'selected' : ''}"
+            style="background:${c.hex}"
+            title="${c.label}"
+            onclick="selectedNewFolderColor='${c.hex}'; openFolderModal('${placeId}', true);"
+          ></button>
+        `).join('');
+
+        bodyEl.innerHTML = `
+          <div style="display:flex; flex-direction:column; gap:10px;">
+            <input
+              type="text"
+              id="modalFolderNameInput"
+              placeholder="폴더 이름 (예: 자주 가는 곳, 맛집, 운동)"
+              style="width:100%; padding:9px 11px; border:1px solid var(--border); border-radius:8px; font-size:13px;"
+              onkeydown="if(event.key==='Enter'){event.preventDefault(); submitFolderModalCreate();}"
+            />
+            <div class="color-palette">
+              <span style="font-size:12px; font-weight:700; color:#475569;">색상:</span>
+              ${paletteHtml}
+            </div>
+            <div style="display:flex; gap:6px; justify-content:flex-end; margin-top:4px;">
+              ${sortedFolders.length > 0 ? `<button type="button" class="cal-nav-btn" onclick="openFolderModal('${placeId}', false)">목록으로</button>` : ''}
+              <button type="button" class="todo-add-btn" onclick="submitFolderModalCreate()">만들고 저장</button>
+            </div>
+          </div>
+        `;
+      } else {
+        titleEl.textContent = "저장할 폴더 선택 (정렬됨)";
+        subEl.textContent = `"${candidate.name}"을(를) 넣을 폴더를 누르세요.`;
+
+        const listHtml = sortedFolders.map(folder => {
+          const cnt = Object.values(foldersState.savedPlaces).filter(sp => sp.folderId === folder.id).length;
+          return `
+            <button type="button" class="folder-pick-btn" onclick="commitSavePlaceToFolder('${placeId}', '${folder.id}')">
+              <span class="folder-pick-left">
+                <span class="folder-swatch" style="background:${folder.color}"></span>
+                <span>${folder.name}</span>
+              </span>
+              <span class="folder-pick-count">${cnt}곳 저장됨</span>
+            </button>
+          `;
+        }).join('');
+
+        bodyEl.innerHTML = `
+          <div class="folder-pick-list">${listHtml}</div>
+          <button type="button" class="cal-nav-btn" style="width:100%; margin-top:4px;" onclick="openFolderModal('${placeId}', true)">+ 새 폴더 만들고 저장</button>
+        `;
+      }
+
+      backdrop.classList.add('open');
+      setTimeout(() => {
+        const inp = document.getElementById('modalFolderNameInput');
+        if (inp) inp.focus();
+      }, 60);
+    }
+
+    function submitFolderModalCreate() {
+      const inp = document.getElementById('modalFolderNameInput');
+      if (!inp || !pendingTargetPlaceIdForModal) return;
+      const name = inp.value.trim();
+      if (!name) {
+        inp.focus();
+        return;
+      }
+      createCustomFolderFromNameAndColor(name, selectedNewFolderColor, pendingTargetPlaceIdForModal);
+    }
+
+    function closeFolderModal() {
+      pendingTargetPlaceIdForModal = null;
+      document.getElementById('folderModalBackdrop')?.classList.remove('open');
+    }
+
+    function handleSaveButtonClick(placeId) {
+      if (!placeId) return;
+      if (isPlaceSaved(placeId)) {
+        confirmRemovePlaceFromFolder(placeId);
+        return;
+      }
+      const sorted = getSortedFolders();
+      if (sorted.length === 0) {
+        openFolderModal(placeId, true);
+      } else {
+        openFolderModal(placeId, false);
+      }
+    }
+
+    function renderFoldersPanel() {
+      const panel = document.getElementById('foldersPanel');
+      if (!panel) return;
+      document.getElementById('folderCountSpan').textContent = foldersState.folders.length;
+
+      const paletteHtml = FOLDER_COLORS.map(c => `
+        <button
+          type="button"
+          class="color-dot-btn ${selectedNewFolderColor === c.hex ? 'selected' : ''}"
+          style="background:${c.hex}"
+          title="${c.label}"
+          onclick="selectedNewFolderColor='${c.hex}'; renderFoldersPanel();"
+        ></button>
+      `).join('');
+
+      const sortedFolders = getSortedFolders();
+      const foldersHtml = sortedFolders.length === 0
+        ? `<p style="text-align:center; color:#64748b; padding:24px 10px; font-size:12.5px;">아직 만든 폴더가 없습니다.<br>위에서 폴더를 만들거나 장소 저장 버튼을 눌러 생성해 보세요.</p>`
+        : sortedFolders.map(folder => {
+            const savedEntries = Object.values(foldersState.savedPlaces).filter(
+              sp => sp.folderId === folder.id
+            );
+
+            const colorPickerRow = FOLDER_COLORS.map(c => `
+              <button
+                type="button"
+                class="color-dot-btn ${folder.color === c.hex ? 'selected' : ''}"
+                style="width:16px;height:16px;background:${c.hex}"
+                title="${c.label}"
+                onclick="changeFolderColor('${folder.id}', '${c.hex}')"
+              ></button>
+            `).join('');
+
+            const chipsHtml = savedEntries.length === 0
+              ? `<p style="font-size:11.5px; color:#64748b;">저장된 장소가 없습니다. 장소 정보 우측 상단의 '⭐ 저장' 버튼을 눌러 추가해 보세요.</p>`
+              : savedEntries.map(entry => {
+                  const p = entry.placeSnapshot;
+                  return `
+                    <span class="folder-place-chip" style="background:${folder.color}; border-color:${folder.color};" onclick="selectPlace('${p.id}', false, true)">
+                      <span>${p.icon || '📍'}</span>
+                      <span>${p.name}</span>
+                      <button
+                        type="button"
+                        class="folder-remove-x"
+                        title="저장에서 삭제"
+                        onclick="event.stopPropagation(); confirmRemovePlaceFromFolder('${p.id}');"
+                      >✕</button>
+                    </span>
+                  `;
+                }).join('');
+
+            return `
+              <div class="folder-card" style="border-left: 4px solid ${folder.color};">
+                <div class="folder-head">
+                  <div class="folder-name-wrap">
+                    <span class="folder-swatch" style="background:${folder.color}"></span>
+                    <span>${folder.name} (${savedEntries.length})</span>
+                  </div>
+                  <button type="button" class="todo-del-btn" onclick="confirmDeleteCustomFolder('${folder.id}')">폴더 삭제</button>
+                </div>
+                <div style="display:flex; align-items:center; gap:5px; margin-bottom:8px;">
+                  <span style="font-size:11px; color:#64748b; font-weight:700;">폴더 색상:</span>
+                  ${colorPickerRow}
+                </div>
+                <div>${chipsHtml}</div>
+              </div>
+            `;
+          }).join('');
+
+      panel.innerHTML = `
+        <div class="folder-create-box">
+          <div class="folder-create-title">📁 새 장소 폴더 만들기</div>
+          <div class="folder-input-row">
+            <input
+              type="text"
+              id="newFolderNameInput"
+              placeholder="폴더 이름 (예: 단골 맛집, 운동/산책, 과제/도서관)"
+              onkeydown="if(event.key==='Enter'){event.preventDefault(); createCustomFolder();}"
+            />
+            <button type="button" class="todo-add-btn" onclick="createCustomFolder()">+ 추가</button>
+          </div>
+          <div class="color-palette">
+            <span style="font-size:11.5px; font-weight:700; color:#475569;">색상 선택:</span>
+            ${paletteHtml}
+          </div>
+        </div>
+        <div>${foldersHtml}</div>
+      `;
+    }
+
+    const CATEGORY_META = {
+      food:    { catLabel: "음식",          color: "#e11d48", icon: "🍽️" },
+      cafe:    { catLabel: "카페",          color: "#92400e", icon: "☕" },
+      fitness: { catLabel: "운동·헬스",     color: "#0284c7", icon: "💪" },
+      health:  { catLabel: "병원·의료",     color: "#dc2626", icon: "🏥" },
+      lib:     { catLabel: "도서관·교내",   color: "#7c3aed", icon: "📚" },
+      admin:   { catLabel: "행정·공공",     color: "#2563eb", icon: "🏛️" },
+      welfare: { catLabel: "복지·주간보호", color: "#059669", icon: "🤝" },
+      life:    { catLabel: "우편·치안·생활",color: "#d97706", icon: "📮" }
+    };
+
+    function mapKakaoCategoryToAppCategory(groupCode, categoryName, fallbackCategory) {
+      const cname = (categoryName || "").toLowerCase();
+      if (cname.includes("헬스") || cname.includes("휘트니스") || cname.includes("필라테스") || cname.includes("체육") || cname.includes("스포츠")) {
+        return "fitness";
+      }
+      if (groupCode === "CE7" || cname.includes("카페") || cname.includes("커피")) return "cafe";
+      if (groupCode === "FD6" || cname.includes("음식점") || cname.includes("한식") || cname.includes("분식")) return "food";
+      if (groupCode === "HP8" || groupCode === "PM9" || cname.includes("병원") || cname.includes("의원") || cname.includes("약국")) return "health";
+      if (groupCode === "PO3" || cname.includes("공공기관") || cname.includes("행정복지센터") || cname.includes("우체국") || cname.includes("지구대")) return "admin";
+      if (groupCode === "SC4" || cname.includes("도서관") || cname.includes("대학교") || cname.includes("학교")) return "lib";
+      if (groupCode === "PS3" || cname.includes("복지") || cname.includes("주간보호") || cname.includes("아동센터")) return "welfare";
+      if (groupCode === "MT1" || groupCode === "CS2" || cname.includes("생활용품") || cname.includes("공원")) return "life";
+      return fallbackCategory || "life";
+    }
+
+    function applyCategoryMeta(place, categoryKey) {
+      const meta = CATEGORY_META[categoryKey] || CATEGORY_META.life;
+      place.category = categoryKey;
+      place.catLabel = meta.catLabel;
+      place.color = meta.color;
+      if (!place.icon) {
+        place.icon = meta.icon;
+      }
+    }
+
+    function getDistanceMeters(lat1, lng1, lat2, lng2) {
+      const R = 6371000;
+      const toRad = deg => (deg * Math.PI) / 180;
+      const dLat = toRad(lat2 - lat1);
+      const dLng = toRad(lng2 - lng1);
+      const a =
+        Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+        Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
+        Math.sin(dLng / 2) * Math.sin(dLng / 2);
+      return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+    }
+
+    function formatDistMeters(meters) {
+      return meters >= 1000 ? `${(meters / 1000).toFixed(1)}km` : `${meters}m`;
+    }
+
+    function formatMinutes(minutes) {
+      if (minutes < 60) return `${Math.max(1, Math.round(minutes))}분`;
+      const h = Math.floor(minutes / 60);
+      const m = Math.round(minutes % 60);
+      return m > 0 ? `${h}시간 ${m}분` : `${h}시간`;
+    }
+
+    function formatDistText(meters, walkLabel) {
+      const distStr = formatDistMeters(meters);
+      return walkLabel ? `${walkLabel} · 직선 ${distStr}` : `직선 ${distStr}`;
+    }
+
+    const DEFAULT_PLACES = [
       {
-        id: "ojeong-center",
-        name: "오정동 행정복지센터",
-        category: "admin",
-        catLabel: "행정·민원",
-        color: "#2563eb",
-        icon: "🏛️",
-        lat: 36.3524,
-        lng: 127.4192,
-        distance: "한남대 정문 도보 8분",
-        address: "대전 대덕구 한남로 38 (오정동)",
-        hours: "평일 09:00 ~ 18:00 (점심시간 교대근무)",
-        phone: "042-608-5611",
-        scenarios: ["movein"],
-        tip: "자취방 계약 후 전입신고와 확정일자를 한 번에 처리하는 곳입니다. 대형폐기물 스티커 구매 및 종량제 봉투 안내도 받을 수 있어요.",
-        docs: "🎒 준비물: 신분증, 주택임대차계약서 원본 (확정일자 수수료 600원)"
+        id: "hnu-post",
+        name: "한남대학교 우편취급국",
+        shortName: "우편취급국",
+        category: "life",
+        catLabel: "우편·치안·생활",
+        color: "#d97706",
+        icon: "📮",
+        lat: 36.3539,
+        lng: 127.4216,
+        kakaoUrl: "https://kko.to/SZvBLhwy_M",
+        walkLabel: "교내 학생회관 인근",
+        address: "대전광역시 대덕구 한남로 70",
+        hours: "평일 09:00 ~ 18:00 (학기·방학 단축시간 확인)",
+        scenarios: ["campus"],
+        keywords: ["우체국", "우편취급국", "택배", "등기", "소포", "우편", "짐", "도보"],
+        tip: "캠퍼스 안에서 바로 택배·등기·소포를 발송하고 수령할 수 있는 교내 우편취급국입니다.",
+        docs: "⚠️ 주의사항: 등기·소포 수령 시 신분증 또는 학생증 지참, 학기·방학 단축운영 시간 확인. 임시 휴일 혹은 공휴일은 표시되지 않기에 주의하세요.",
+        howTo: "1. 평일 운영시간 내에 교내 우편취급국 창구를 방문합니다.\n2. 택배는 상자 포장 후 접수하고, 등기 수령 시 신분증을 제시합니다."
       },
       {
-        id: "daedeok-office",
-        name: "대덕구청 (종합민원실)",
-        category: "admin",
-        catLabel: "행정·민원",
-        color: "#2563eb",
-        icon: "🏢",
-        lat: 36.3466,
-        lng: 127.4157,
-        distance: "한남대 정문 도보 11분",
-        address: "대전 대덕구 대전로1033번길 20 (오정동)",
-        hours: "평일 09:00 ~ 18:00 (무인발급기 24시간 운영)",
-        phone: "042-608-6114",
-        scenarios: ["movein"],
-        tip: "여권 신규/재발급, 구청장학금 및 대덕구 청년 정책 상담이 가능합니다. 본관 1층 외부에 24시간 무인민원발급기가 있어 야간·주말에 유용합니다.",
-        docs: "🎒 여권 발급 시: 신분증, 여권용 사진 1매(6개월 이내), 기존 여권"
-      },
-      {
-        id: "hnu-kiosk",
-        name: "한남대 56주년기념관 무인민원발급기",
-        category: "admin",
-        catLabel: "행정·민원",
-        color: "#2563eb",
-        icon: "🖨️",
-        lat: 36.3547,
-        lng: 127.4215,
-        distance: "한남대 교내 (도보 2분)",
-        address: "대전 대덕구 한남로 70 (한남대학교 56주년기념관 1층)",
-        hours: "학기 중 평일 08:30 ~ 21:00 (건물 개방시간 내)",
-        phone: "042-629-7114",
-        scenarios: ["study"],
-        tip: "행정복지센터까지 나가지 않고 공강 시간에 주민등록등·초본, 가족관계증명서를 지문 인식으로 즉시 발급받을 수 있습니다.",
-        docs: "🎒 준비물: 본인 지문 인식 (신분증 불필요, 일부 서류 무료/소액 수수료)"
-      },
-      {
-        id: "hnu-library",
-        name: "한남대학교 중앙도서관",
+        id: "hnu-seouipil",
+        name: "한남대학교 56주년기념관 서의필홀",
+        shortName: "서의필홀",
         category: "lib",
-        catLabel: "도서관·학습",
+        catLabel: "도서관·교내",
         color: "#7c3aed",
-        icon: "📚",
-        lat: 36.3536,
-        lng: 127.4228,
-        distance: "한남대 교내 중심",
-        address: "대전 대덕구 한남로 70 (한남대학교 중앙도서관)",
-        hours: "자료실 평일 09:00~21:00 / 일반열람실 06:00~23:00 (시험기간 연장)",
-        phone: "042-629-7691",
-        scenarios: ["study"],
-        tip: "모바일 학생증 앱으로 좌석 배정 및 그룹스터디룸 예약이 가능합니다. 지역주민도 신분증 지참 시 출입증 발급 후 열람실 이용이 가능합니다.",
-        docs: "🎒 준비물: 모바일 학생증 (지역주민은 신분증 지참 안내데스크 문의)"
+        icon: "🏛️",
+        lat: 36.3548,
+        lng: 127.4209,
+        kakaoUrl: "https://kko.to/yrqpOO_sxS",
+        walkLabel: "교내 56주년기념관",
+        address: "대전광역시 대덕구 한남로 70",
+        hours: "행사·강연 및 건물 개방시간에 따라 운영",
+        scenarios: ["campus"],
+        keywords: ["56주년기념관", "서의필홀", "강당", "특강", "행사", "세미나", "공연"],
+        tip: "한남대학교 56주년기념관 내 대표 강연·학술행사 공간인 서의필홀입니다.",
+        docs: "⚠️ 주의사항: 교내 특강·행사 참석 시 시작 10분 전 입장 및 정숙 유지. 임시 휴일 혹은 공휴일은 표시되지 않기에 주의하세요.",
+        howTo: "1. 56주년기념관으로 이동해 서의필홀 안내 표지를 따라 입장합니다.\n2. 비교과 특강이나 학술행사의 경우 출석 체크 방식을 미리 확인하세요."
       },
       {
-        id: "ojeong-small-lib",
-        name: "오정동 작은도서관 (마을문고)",
+        id: "hnu-stadium",
+        name: "한남대학교 종합운동장",
+        shortName: "종합운동장",
         category: "lib",
-        catLabel: "도서관·학습",
+        catLabel: "도서관·교내",
+        color: "#7c3aed",
+        icon: "⚽",
+        lat: 36.3554,
+        lng: 127.4232,
+        kakaoUrl: "https://kko.to/cvEZI2v7yi",
+        walkLabel: "교내 동편",
+        address: "대전광역시 대덕구 한남로 70",
+        hours: "상시 개방 (교내 행사·대관 일정 우선)",
+        scenarios: ["campus"],
+        keywords: ["종합운동장", "운동장", "체육", "축구", "트랙", "축제", "체육대회"],
+        tip: "교내 체육수업, 동아리 스포츠 활동, 대동제 및 체육대회가 열리는 종합운동장입니다.",
+        docs: "⚠️ 주의사항: 교내 공식 행사·대관 일정 우선, 운동 시 운동화 착용. 임시 휴일 혹은 공휴일은 표시되지 않기에 주의하세요.",
+        howTo: "1. 학과·동아리 단체 이용 시 학생처 및 체육시설 대관 절차를 확인합니다.\n2. 개인 러닝·산책 시 교내 행사 여부를 확인 후 이용하세요."
+      },
+      {
+        id: "daejeon-idcc",
+        name: "대전국제개발협력센터",
+        shortName: "국제개발협력센터",
+        category: "admin",
+        catLabel: "행정·공공",
+        color: "#2563eb",
+        icon: "🌐",
+        lat: 36.3544,
+        lng: 127.4202,
+        kakaoUrl: "https://kko.to/NAoKJWH1I6",
+        walkLabel: "한남대 교내",
+        address: "대전광역시 대덕구 한남로 70",
+        hours: "평일 09:00 ~ 18:00",
+        scenarios: ["campus"],
+        keywords: ["국제개발협력", "ODA", "코이카", "KOICA", "해외봉사", "국제", "개발협력"],
+        tip: "KOICA 협력 거점으로, 대학생 대상 ODA 교육, 해외봉사단 설명회 및 국제개발협력 진로 상담을 지원합니다.",
+        docs: "⚠️ 주의사항: 교육·설명회 참가 시 사전 온라인 신청 및 모집 일정 확인. 임시 휴일 혹은 공휴일은 표시되지 않기에 주의하세요.",
+        howTo: "1. 홈페이지 또는 공지사항에서 ODA 정규교육·설명회 일정을 확인합니다.\n2. 해외봉사단 및 국제개발협력 관련 상담이 필요하면 평일 운영시간에 방문·문의합니다."
+      },
+      {
+        id: "hannamro-junction",
+        name: "한남로삼거리",
+        shortName: "한남로삼거리",
+        category: "life",
+        catLabel: "우편·치안·생활",
+        color: "#d97706",
+        icon: "🚦",
+        lat: 36.3514,
+        lng: 127.4206,
+        kakaoUrl: "https://kko.to/YWej7ptMKC",
+        walkLabel: "한남대 정문 인근",
+        address: "대전광역시 대덕구 한남로 1",
+        hours: "24시간 상시 통행",
+        scenarios: ["campus"],
+        keywords: ["한남로삼거리", "삼거리", "정문", "교차로", "길찾기", "약속", "도보"],
+        tip: "한남대학교 정문과 오정동·홍도동 방면 도로가 갈라지는 핵심 교통 기준점입니다.",
+        docs: "⚠️ 주의사항: 차도 무단횡단 금지 및 보행신호 준수. 임시 휴일 혹은 공휴일은 표시되지 않기에 주의하세요.",
+        howTo: "1. 한남대 정문 방면에서 오정동·홍도동·대전역 방면으로 이동할 때 기준 삼거리로 활용합니다."
+      },
+      {
+        id: "hanchon-park",
+        name: "한촌어린이공원",
+        shortName: "한촌어린이공원",
+        category: "life",
+        catLabel: "우편·치안·생활",
+        color: "#d97706",
+        icon: "🌳",
+        lat: 36.3511,
+        lng: 127.4234,
+        kakaoUrl: "https://kko.to/wsTfs8OJRw",
+        walkLabel: "한남대 남측 인근",
+        address: "대전광역시 대덕구 한남로24번길 32",
+        hours: "24시간 개방",
+        scenarios: ["hongdo"],
+        keywords: ["한촌어린이공원", "공원", "쉼터", "산책", "휴식", "도보"],
+        tip: "한남대 인근 주거지 사이에 위치한 소규모 근린 쉼터 공원입니다.",
+        docs: "⚠️ 주의사항: 야간 이용 시 주변 가로등 동선 확인 및 소음 자제. 임시 휴일 혹은 공휴일은 표시되지 않기에 주의하세요.",
+        howTo: "1. 인근 거주민 및 학생들의 가벼운 휴식·산책 공간으로 자유롭게 이용할 수 있습니다."
+      },
+      {
+        id: "hongdo-lib",
+        name: "홍도도서관",
+        shortName: "홍도도서관",
+        category: "lib",
+        catLabel: "도서관·교내",
         color: "#7c3aed",
         icon: "📖",
-        lat: 36.3521,
-        lng: 127.4189,
-        distance: "한남대 정문 도보 8분",
-        address: "대전 대덕구 한남로 38 (오정동 행정복지센터 내)",
-        hours: "평일 09:00 ~ 18:00 (주말·공휴일 휴관)",
-        phone: "042-608-5615",
-        scenarios: ["study"],
-        tip: "동네 주민과 학생들이 조용히 책을 읽고 빌릴 수 있는 아담한 공간입니다. 대덕구 공공도서관 상호대차(책이음) 연계 도서 이용이 편리합니다.",
-        docs: "🎒 준비물: 대전시 통합도서회원증(책이음) 또는 신분증"
+        lat: 36.3489,
+        lng: 127.4259,
+        kakaoUrl: "https://kko.to/08nS7vAh10",
+        walkLabel: "홍도동 방면",
+        address: "대전광역시 동구 동산초교로34번길 56",
+        hours: "화~금 09:00~22:00 / 토·일 09:00~18:00 (월요일·공휴일 휴관)",
+        scenarios: ["hongdo"],
+        keywords: ["홍도도서관", "도서관", "공공도서관", "책", "대출", "열람실", "책이음", "도보"],
+        tip: "한남대 인근 공공도서관으로, 도서 대출과 열람실 이용 및 책이음 회원증 발급이 가능합니다.",
+        docs: "⚠️ 주의사항: 매주 월요일 및 공휴일 휴관, 대출 도서 연체 주의. 임시 휴일 혹은 공휴일은 표시되지 않기에 주의하세요.",
+        howTo: "1. 월요일 휴관을 피해 화~일요일 운영시간에 방문합니다.\n2. 신분증을 지참해 안내데스크에서 회원증을 발급받은 뒤 도서를 대출합니다."
       },
       {
-        id: "daedeok-health",
-        name: "대덕구보건소",
-        category: "health",
-        catLabel: "보건·복지",
+        id: "hongdo-center",
+        name: "홍도동행정복지센터",
+        shortName: "홍도동행정복지센터",
+        category: "admin",
+        catLabel: "행정·공공",
+        color: "#2563eb",
+        icon: "🏛️",
+        lat: 36.3482,
+        lng: 127.4281,
+        kakaoUrl: "https://kko.to/70NsX1KzDP",
+        walkLabel: "홍도동 방면",
+        address: "대전광역시 동구 동산초교로34번길 56",
+        hours: "평일 09:00 ~ 18:00",
+        scenarios: ["hongdo"],
+        keywords: ["홍도동행정복지센터", "주민센터", "행정복지센터", "전입신고", "확정일자", "등본", "초본"],
+        tip: "홍도동 방면 거주 학생들의 전입신고, 확정일자, 주민등록등·초본 발급 및 생활 민원을 처리하는 행정기관입니다.",
+        docs: "⚠️ 주의사항: 점심시간 창구 운영 확인 및 신분증·임대차계약서 원본 지참. 임시 휴일 혹은 공휴일은 표시되지 않기에 주의하세요.",
+        howTo: "1. 평일 09:00~18:00 사이에 신분증을 지참해 방문합니다.\n2. 전입신고 및 확정일자는 임대차계약서 원본을 함께 제출해 처리합니다."
+      },
+      {
+        id: "hongdo-child-center",
+        name: "홍도지역아동센터",
+        shortName: "홍도지역아동센터",
+        category: "welfare",
+        catLabel: "복지·주간보호",
         color: "#059669",
-        icon: "🏥",
-        lat: 36.3485,
-        lng: 127.4165,
-        distance: "한남대 정문 도보 10분",
-        address: "대전 대덕구 대전로1033번길 22 (오정동)",
-        hours: "평일 09:00 ~ 18:00 (점심시간 12:00~13:00)",
-        phone: "042-608-5411",
-        scenarios: [],
-        tip: "대학생·청년 대상 무료 체성분(인바디) 측정, 금연클리닉, 국가예방접종 및 건강상담을 받을 수 있어 자취생 건강관리에 좋습니다.",
-        docs: "🎒 준비물: 신분증 (인바디 측정은 운동복 또는 가벼운 복장 권장)"
+        icon: "🧒",
+        lat: 36.3475,
+        lng: 127.4268,
+        kakaoUrl: "https://kko.to/P-vcitVchZ",
+        walkLabel: "홍도동 인근",
+        address: "대전광역시 동구 홍도로 50",
+        hours: "평일 방과 후 및 학기·방학 프로그램 운영",
+        scenarios: ["hongdo"],
+        keywords: ["홍도지역아동센터", "지역아동센터", "아동", "돌봄", "멘토링", "교육봉사", "봉사"],
+        tip: "지역 아동의 방과 후 돌봄·학습 지도를 수행하는 아동복지시설로, 대학생 학습 멘토링 및 봉사 연계가 이루어집니다.",
+        docs: "⚠️ 주의사항: 봉사·실습 방문 시 사전 일정 조율 및 아동 사진 촬영 금지 등 예절 준수. 임시 휴일 혹은 공휴일은 표시되지 않기에 주의하세요.",
+        howTo: "1. 자원봉사포털 또는 학과 봉사를 통해 모집 일정을 먼저 확인합니다.\n2. 사전 승인된 날짜와 시간에 맞춰 방문합니다."
       },
       {
-        id: "daedeok-mental",
-        name: "대덕구 정신건강복지센터",
-        category: "health",
-        catLabel: "보건·복지",
+        id: "deokgu-volunteer",
+        name: "대덕구자원봉사센터",
+        shortName: "대덕구자원봉사센터",
+        category: "welfare",
+        catLabel: "복지·주간보호",
         color: "#059669",
-        icon: "💚",
-        lat: 36.3483,
-        lng: 127.4168,
-        distance: "한남대 정문 도보 10분",
-        address: "대전 대덕구 대전로1033번길 22 (대덕구보건소 내)",
-        hours: "평일 09:00 ~ 18:00 (사전 전화 예약 권장)",
-        phone: "042-931-1671",
-        scenarios: [],
-        tip: "타지 생활 외로움, 학업·진로 스트레스, 수면 문제 등을 무료로 전문 상담받을 수 있는 기관입니다.",
-        docs: "🎒 이용 팁: 방문 전 전화로 상담 일정을 예약하면 대기 없이 이용 가능"
+        icon: "🤝",
+        lat: 36.3516,
+        lng: 127.4176,
+        kakaoUrl: "https://kko.to/XKyPABtD8K",
+        walkLabel: "오정동 방면",
+        address: "대전광역시 대덕구 한남로 38",
+        hours: "평일 09:00 ~ 18:00",
+        scenarios: ["hongdo"],
+        keywords: ["대덕구자원봉사센터", "자원봉사", "봉사", "1365", "봉사시간", "봉사활동"],
+        tip: "대덕구 지역 자원봉사 프로그램 연계, 1365 자원봉사 실적 관리 및 대학생 봉사단 활동을 지원하는 기관입니다.",
+        docs: "⚠️ 주의사항: 1365 아이디 사전 확인 및 무단 불참(노쇼) 주의. 임시 휴일 혹은 공휴일은 표시되지 않기에 주의하세요.",
+        howTo: "1. 1365 자원봉사포털에서 대덕구 봉사 일감을 조회해 신청합니다.\n2. 단체 봉사나 상담이 필요한 경우 평일 운영시간에 문의합니다."
       },
       {
-        id: "ojeong-police",
-        name: "오정지구대 (대전대덕경찰서)",
-        category: "safety",
-        catLabel: "안전·치안",
-        color: "#dc2626",
-        icon: "🚨",
+        id: "daedeok-senior",
+        name: "대덕구시니어클럽",
+        shortName: "대덕구시니어클럽",
+        category: "welfare",
+        catLabel: "복지·주간보호",
+        color: "#059669",
+        icon: "🧓",
+        lat: 36.3522,
+        lng: 127.4169,
+        kakaoUrl: "https://kko.to/egyqGjvGwu",
+        walkLabel: "오정동 방면",
+        address: "대전광역시 대덕구 한남로 38",
+        hours: "평일 09:00 ~ 18:00",
+        scenarios: ["hongdo"],
+        keywords: ["대덕구시니어클럽", "시니어클럽", "어르신", "노인일자리", "복지", "봉사"],
+        tip: "지역 어르신 일자리 및 사회활동 지원사업을 운영하는 노인복지 전담기관입니다.",
+        docs: "⚠️ 주의사항: 기관 방문·봉사·연계 문의 시 사전 전화 확인 권장. 임시 휴일 혹은 공휴일은 표시되지 않기에 주의하세요.",
+        howTo: "1. 어르신 일자리 상담 또는 대학생 세대통합 봉사 연계 시 평일 운영시간에 문의합니다."
+      },
+      {
+        id: "daejeon-workshop",
+        name: "대전장애인보호작업장",
+        shortName: "장애인보호작업장",
+        category: "welfare",
+        catLabel: "복지·주간보호",
+        color: "#059669",
+        icon: "🏭",
         lat: 36.3502,
-        lng: 127.4201,
-        distance: "한남대 정문 도보 6분",
-        address: "대전 대덕구 한남로 12 (오정동)",
-        hours: "24시간 연중무휴",
-        phone: "042-623-0112",
-        scenarios: ["movein"],
-        tip: "한남대 원룸촌과 오정동 일대 치안을 담당합니다. 지갑·휴대폰 분실물 접수 및 야간 안심귀갓길 순찰 거점 위치를 확인할 수 있습니다.",
-        docs: "🎒 긴급신고: 112 / 분실물 조회: 경찰청 유실물 통합포털(LOST112)"
+        lng: 127.4175,
+        kakaoUrl: "https://kko.to/YVVB8Co2BB",
+        walkLabel: "오정동 방면",
+        address: "대전광역시 대덕구 오정로 112",
+        hours: "평일 09:00 ~ 18:00",
+        scenarios: ["hongdo"],
+        keywords: ["대전장애인보호작업장", "보호작업장", "장애인", "직업재활", "복지", "봉사"],
+        tip: "장애인 직업훈련과 근로 기회를 제공하는 장애인 직업재활시설입니다.",
+        docs: "⚠️ 주의사항: 작업 보조 봉사·견학 전 사전 연락 및 현장 안전수칙 준수. 임시 휴일 혹은 공휴일은 표시되지 않기에 주의하세요.",
+        howTo: "1. 작업 보조 봉사나 기관 견학이 필요한 경우 사전에 일정을 조율한 뒤 방문합니다."
+      },
+      {
+        id: "rodem-daycare",
+        name: "로뎀나무장애인주간보호센터",
+        shortName: "로뎀나무주간보호",
+        category: "welfare",
+        catLabel: "복지·주간보호",
+        color: "#059669",
+        icon: "🌿",
+        lat: 36.3495,
+        lng: 127.4182,
+        kakaoUrl: "https://kko.to/cX8I5k40qS",
+        walkLabel: "오정동 방면",
+        address: "대전광역시 대덕구 오정로 112",
+        hours: "평일 주간 운영 (09:00 ~ 18:00)",
+        scenarios: ["hongdo"],
+        keywords: ["로뎀나무장애인주간보호센터", "로뎀나무", "주간보호센터", "장애인", "복지", "봉사"],
+        tip: "낮 시간 동안 장애인의 일상생활 지원 및 재활·여가 프로그램을 제공하는 주간보호시설입니다.",
+        docs: "⚠️ 주의사항: 프로그램 보조 봉사·실습 방문 시 사전 신청 및 동의 절차 준수. 임시 휴일 혹은 공휴일은 표시되지 않기에 주의하세요.",
+        howTo: "1. 복지기관 봉사·실습 모집 공고를 확인하거나 전화로 일정을 협의한 뒤 방문합니다."
       },
       {
         id: "ojeong-post",
         name: "대전오정동우체국",
-        category: "life",
-        catLabel: "생활·교통",
-        color: "#d97706",
-        icon: "📮",
-        lat: 36.3511,
-        lng: 127.4208,
-        distance: "한남대 정문 도보 5분",
-        address: "대전 대덕구 한남로 24 (오정동)",
-        hours: "우편창구 09:00 ~ 18:00 / 금융창구 09:00 ~ 16:30",
-        phone: "042-624-0014",
-        scenarios: ["movein"],
-        tip: "본가로 짐을 보내거나 등기우편을 수령할 때 가장 가깝습니다. 우체국 알뜰폰 요금제 신청 및 체크카드 발급도 가능합니다.",
-        docs: "🎒 준비물: 등기 수령 시 본인 신분증 지참 필수"
+        shortName: "오정동우체국",
+        category: "admin",
+        catLabel: "행정·공공",
+        color: "#2563eb",
+        icon: "🏤",
+        lat: 36.3526,
+        lng: 127.4162,
+        kakaoUrl: "https://kko.to/nZW7XZ2gnA",
+        walkLabel: "오정동 방면",
+        address: "대전광역시 대덕구 오정로 146",
+        hours: "평일 09:00 ~ 18:00 (우편·금융 창구별 상이)",
+        scenarios: ["hongdo"],
+        keywords: ["대전오정동우체국", "오정동우체국", "우체국", "택배", "등기", "소포", "우편"],
+        tip: "오정동 인근 우편·등기·소포 발송 및 수령과 우체국 금융 업무를 처리할 수 있는 우체국입니다.",
+        docs: "⚠️ 주의사항: 등기·금융 업무 시 신분증 지참 및 창구별 마감시간 확인. 임시 휴일 혹은 공휴일은 표시되지 않기에 주의하세요.",
+        howTo: "1. 평일 운영시간 내에 창구 또는 무인우편창구를 이용합니다.\n2. 등기·소포 수령 및 금융 거래 시 신분증을 지참하세요."
       },
       {
-        id: "tashu-hnu",
-        name: "타슈 공영자전거 대여소 (한남대 정문)",
+        id: "jungri-police",
+        name: "중리지구대",
+        shortName: "중리지구대",
+        category: "admin",
+        catLabel: "행정·공공",
+        color: "#2563eb",
+        icon: "🚨",
+        lat: 36.3612,
+        lng: 127.4254,
+        kakaoUrl: "https://kko.to/2plCHenjFP",
+        walkLabel: "중리동 방면",
+        address: "대전광역시 대덕구 계족로 482",
+        hours: "24시간 연중무휴",
+        scenarios: ["hongdo"],
+        keywords: ["중리지구대", "지구대", "경찰", "치안", "신고", "분실물", "안전"],
+        tip: "중리동 일대 치안 유지, 사건·사고 접수, 분실물 신고 및 생활 안전 상담을 담당하는 경찰 지구대입니다.",
+        docs: "⚠️ 주의사항: 긴급 상황은 112 우선 신고, 방문 시 신분증 지참. 임시 휴일 혹은 공휴일은 표시되지 않기에 주의하세요.",
+        howTo: "1. 긴급 신고는 112로 연락하고, 방문 민원이나 분실물 확인 시 지구대로 이동합니다.\n2. 신분증이 필요한 경우 함께 지참하세요."
+      },
+      {
+        id: "gwangyeom-home",
+        name: "광염이웃사랑의집",
+        shortName: "광염이웃사랑의집",
+        category: "welfare",
+        catLabel: "복지·주간보호",
+        color: "#059669",
+        icon: "🏠",
+        lat: 36.3585,
+        lng: 127.4268,
+        kakaoUrl: "https://kko.to/VqsFr0pgGS",
+        walkLabel: "중리·오정 인근",
+        address: "대전광역시 대덕구 중리로 42",
+        hours: "평일 주간 운영",
+        scenarios: ["hongdo"],
+        keywords: ["광염이웃사랑의집", "이웃사랑의집", "복지시설", "봉사", "돌봄", "지역복지"],
+        tip: "지역 이웃 돌봄 및 복지 지원을 수행하는 사회복지시설입니다.",
+        docs: "⚠️ 주의사항: 봉사활동·후원·방문 전 사전 일정 조율 권장. 임시 휴일 혹은 공휴일은 표시되지 않기에 주의하세요.",
+        howTo: "1. 봉사 모집 공고나 기관 연락처를 통해 방문 가능 일정을 먼저 확인합니다.\n2. 약속된 시간에 맞춰 방문합니다."
+      },
+      {
+        id: "daiso-jungri",
+        name: "다이소 대전중리본점",
+        shortName: "다이소 중리본점",
         category: "life",
-        catLabel: "생활·교통",
+        catLabel: "우편·치안·생활",
         color: "#d97706",
-        icon: "🚲",
+        icon: "🛒",
+        lat: 36.3618,
+        lng: 127.4265,
+        kakaoUrl: "https://kko.to/W6dXe-9vgg",
+        walkLabel: "중리동 방면",
+        address: "대전광역시 대덕구 계족로 488",
+        hours: "매일 10:00 ~ 22:00 (매장 운영시간 변동 가능)",
+        scenarios: ["hongdo"],
+        keywords: ["다이소", "대전중리본점", "중리본점", "생활용품", "자취용품", "문구", "수납"],
+        tip: "자취·기숙사 생활용품, 수납용품, 문구류, 청소도구 등 일상 소모품을 한 번에 구매하기 좋은 생활용품 매장입니다.",
+        docs: "⚠️ 주의사항: 교환·환불 시 영수증 및 미개봉 상태 확인. 임시 휴일 혹은 공휴일은 표시되지 않기에 주의하세요.",
+        howTo: "1. 매장 내 층별 안내를 확인해 생활·주방·문구·수납 코너로 이동합니다.\n2. 계산대에서 결제 후 영수증·교환 규정을 확인합니다."
+      },
+      {
+        id: "molit-daejeon",
+        name: "대전지방국토관리청",
+        shortName: "대전지방국토관리청",
+        category: "admin",
+        catLabel: "행정·공공",
+        color: "#2563eb",
+        icon: "🏗️",
+        lat: 36.3578,
+        lng: 127.4221,
+        kakaoUrl: "https://kko.to/HyJzCncT3p",
+        walkLabel: "용전·한남 인근",
+        address: "대전광역시 동구 계족로 447",
+        hours: "평일 09:00 ~ 18:00",
+        scenarios: ["campus"],
+        keywords: ["대전지방국토관리청", "국토관리청", "국토", "도로", "하천", "건설", "행정"],
+        tip: "충청권 국도·하천·건설 관련 행정 및 안전 관리 업무를 수행하는 지방국토관리청입니다.",
+        docs: "⚠️ 주의사항: 민원·방문 상담 시 담당 부서 및 예약 여부 사전 확인. 임시 휴일 혹은 공휴일은 표시되지 않기에 주의하세요.",
+        howTo: "1. 대표전화 또는 홈페이지를 통해 민원 담당 부서와 방문 절차를 확인합니다.\n2. 평일 운영시간 내에 안내에 따라 방문합니다."
+      },
+      {
+        id: "donghaeng-senior-daycare",
+        name: "동행노인주간보호센터",
+        shortName: "동행노인주간보호",
+        category: "welfare",
+        catLabel: "복지·주간보호",
+        color: "#059669",
+        icon: "👴",
+        lat: 36.3596,
+        lng: 127.4242,
+        kakaoUrl: "https://kko.to/AktpibzZxB",
+        walkLabel: "중리·오정 인근",
+        address: "대전광역시 대덕구 중리로 24",
+        hours: "평일 주간 운영",
+        scenarios: ["hongdo"],
+        keywords: ["동행노인주간보호센터", "동행노인주간보호", "노인주간보호", "주간보호센터", "어르신", "복지"],
+        tip: "어르신 대상 주간보호, 일상생활 지원 및 인지·건강 프로그램을 운영하는 노인복지시설입니다.",
+        docs: "⚠️ 주의사항: 입소·이용 상담 및 봉사 문의 시 사전 연락 필수. 임시 휴일 혹은 공휴일은 표시되지 않기에 주의하세요.",
+        howTo: "1. 이용 상담이나 봉사·실습 문의는 전화로 사전 일정을 잡은 뒤 진행합니다.\n2. 시설 안내에 따라 방문합니다."
+      },
+      {
+        id: "bumoae-daycare",
+        name: "부모애 주간보호센터",
+        shortName: "부모애 주간보호",
+        category: "welfare",
+        catLabel: "복지·주간보호",
+        color: "#059669",
+        icon: "💛",
+        lat: 36.3571,
+        lng: 127.4258,
+        kakaoUrl: "https://kko.to/ixwB-ZviU4",
+        walkLabel: "중리·오정 인근",
+        address: "대전광역시 대덕구 중리로 15",
+        hours: "평일 주간 운영",
+        scenarios: ["hongdo"],
+        keywords: ["부모애 주간보호센터", "부모애", "주간보호센터", "노인복지", "어르신", "돌봄"],
+        tip: "어르신의 낮 시간 돌봄과 여가·건강 지원 서비스를 제공하는 주간보호센터입니다.",
+        docs: "⚠️ 주의사항: 상담 및 방문 전 운영시간·예약 여부 확인. 임시 휴일 혹은 공휴일은 표시되지 않기에 주의하세요.",
+        howTo: "1. 사전에 전화로 문의해 상담 또는 방문 일정을 확인합니다.\n2. 안내받은 시간에 맞춰 방문합니다."
+      },
+      {
+        id: "bodyplus",
+        name: "바디플러스",
+        shortName: "바디플러스",
+        category: "fitness",
+        catLabel: "운동·헬스",
+        color: "#0284c7",
+        icon: "💪",
+        lat: 36.3604,
+        lng: 127.4238,
+        kakaoUrl: "https://kko.to/zhdno43X3T",
+        walkLabel: "중리·오정 인근",
+        address: "대전광역시 대덕구 계족로 470",
+        hours: "업체 운영시간에 따라 운영",
+        scenarios: ["hongdo"],
+        keywords: ["바디플러스", "운동", "헬스", "체형", "피트니스", "휘트니스"],
+        tip: "한남대 인근 생활권에서 운동·건강·체형 관리 목적으로 이용할 수 있는 시설입니다.",
+        docs: "⚠️ 주의사항: 이용·상담 전 운영시간 및 예약 여부 확인. 임시 휴일 혹은 공휴일은 표시되지 않기에 주의하세요.",
+        howTo: "1. 장소 바로가기 링크로 위치와 운영시간을 확인합니다.\n2. 방문 전 상담·이용 가능 여부를 확인하세요."
+      },
+      {
+        id: "yeomyeong-silver-care",
+        name: "여명실버케어센터",
+        shortName: "여명실버케어센터",
+        category: "welfare",
+        catLabel: "복지·주간보호",
+        color: "#059669",
+        icon: "🌅",
+        lat: 36.3565,
+        lng: 127.4272,
+        kakaoUrl: "https://kko.to/w5qbt9HC0Q",
+        walkLabel: "홍도·중리 인근",
+        address: "대전광역시 동구 홍도로 18",
+        hours: "평일 주간 운영",
+        scenarios: ["hongdo"],
+        keywords: ["여명실버케어센터", "여명실버케어", "실버케어센터", "어르신", "돌봄", "복지"],
+        tip: "어르신 돌봄 및 케어 서비스를 제공하는 노인복지·케어 기관입니다.",
+        docs: "⚠️ 주의사항: 이용 상담 및 방문 전 사전 연락 권장. 임시 휴일 혹은 공휴일은 표시되지 않기에 주의하세요.",
+        howTo: "1. 전화 또는 안내 채널을 통해 상담·방문 가능 시간을 확인합니다.\n2. 사전 협의된 일정에 맞춰 방문합니다."
+      },
+      {
+        id: "mongsim",
+        name: "몽심",
+        shortName: "몽심",
+        category: "food",
+        catLabel: "음식",
+        color: "#e11d48",
+        icon: "🍽️",
+        lat: 36.3532,
+        lng: 127.4201,
+        kakaoUrl: "https://kko.to/M6gjWVSVbQ",
+        walkLabel: "한남대 인근",
+        address: "대전광역시 대덕구 한남로 21",
+        hours: "매장 영업시간에 따라 운영",
+        scenarios: ["campus", "hongdo"],
+        keywords: ["몽심", "음식", "맛집", "식사", "외식", "한남대맛집", "밥집", "도보"],
+        tip: "한남대 인근에서 식사·모임 동선으로 활용할 수 있는 음식점입니다.",
+        docs: "⚠️ 주의사항: 피크타임 방문 시 대기 및 영업시간 확인 권장. 임시 휴일 혹은 공휴일은 표시되지 않기에 주의하세요.",
+        howTo: "1. 장소 바로가기 링크로 상세 위치와 영업시간을 확인합니다.\n2. 식사·모임 시간에 맞춰 방문합니다."
+      },
+      {
+        id: "dosmas-hnu",
+        name: "도스마스 한남대점",
+        shortName: "도스마스 한남대점",
+        category: "food",
+        catLabel: "음식",
+        color: "#e11d48",
+        icon: "🌮",
+        lat: 36.3521,
+        lng: 127.4198,
+        kakaoUrl: "https://kko.to/AybfowdiAI",
+        walkLabel: "한남대 정문 인근",
+        address: "대전광역시 대덕구 한남로12번길 12",
+        hours: "매장 영업시간에 따라 운영",
+        scenarios: ["campus"],
+        keywords: ["도스마스", "도스마스 한남대점", "음식", "부리또", "타코", "멕시칸", "점심", "식사", "도보"],
+        tip: "한남대학교 인근에서 한 끼 식사나 브리또·타코 메뉴를 즐기기 좋은 음식점입니다.",
+        docs: "⚠️ 주의사항: 포장·매장 식사 여부 및 영업시간 확인 권장. 임시 휴일 혹은 공휴일은 표시되지 않기에 주의하세요.",
+        howTo: "1. 한남로12번길 인근 매장으로 이동합니다.\n2. 메뉴 선택 후 주문·결제하여 매장 또는 포장으로 이용합니다."
+      },
+      {
+        id: "jibbab-hnu",
+        name: "집밥",
+        shortName: "집밥",
+        category: "food",
+        catLabel: "음식",
+        color: "#e11d48",
+        icon: "🍚",
+        lat: 36.3518,
+        lng: 127.4203,
+        kakaoUrl: "https://kko.to/qphscKuBiz",
+        walkLabel: "한남대 인근",
+        address: "대전광역시 대덕구 한남로 15",
+        hours: "식사 시간대 운영",
+        scenarios: ["campus"],
+        keywords: ["집밥", "음식", "한식", "백반", "밥집", "점심", "저녁", "도보"],
+        tip: "자취생이 집밥 느낌의 식사를 챙길 수 있는 한남대 인근 식사 공간입니다.",
+        docs: "⚠️ 주의사항: 점심·저녁 피크타임 방문 시 좌석 확인. 임시 휴일 혹은 공휴일은 표시되지 않기에 주의하세요.",
+        howTo: "1. 식사 시간에 맞춰 매장을 방문합니다.\n2. 오늘의 메뉴나 식사 메뉴를 주문해 이용합니다."
+      },
+      {
+        id: "haneul-jeongwon",
+        name: "하늘정원",
+        shortName: "하늘정원",
+        category: "food",
+        catLabel: "음식",
+        color: "#e11d48",
+        icon: "🥗",
         lat: 36.3529,
-        lng: 127.4205,
-        distance: "한남대 정문 바로 앞",
-        address: "대전 대덕구 한남로 70 정문 인근 보도",
-        hours: "24시간 무인 대여 (대전시 공영자전거 앱 이용)",
-        phone: "1899-2282",
-        scenarios: ["study"],
-        tip: "대전 공영자전거 '타슈' 앱을 설치하면 기본 1시간 무료로 대여할 수 있어 오정동~홍도도서관~대전역 이동 시 버스보다 빠를 때가 많습니다.",
-        docs: "🎒 준비물: 스마트폰 '타슈' 앱 설치 및 본인인증"
+        lng: 127.4211,
+        kakaoUrl: "https://kko.to/L2u4__s4Nc",
+        walkLabel: "한남대 인근",
+        address: "대전광역시 대덕구 한남로 27",
+        hours: "매장 영업시간에 따라 운영",
+        scenarios: ["campus"],
+        keywords: ["하늘정원", "음식", "식사", "맛집", "모임", "외식", "도보"],
+        tip: "한남대 인근에서 식사 및 모임 장소로 활용할 수 있는 음식점입니다.",
+        docs: "⚠️ 주의사항: 단체·모임 방문 시 사전 예약 또는 운영시간 확인. 임시 휴일 혹은 공휴일은 표시되지 않기에 주의하세요.",
+        howTo: "1. 장소 바로가기 링크로 위치를 확인 후 방문합니다.\n2. 메뉴 주문 및 식사 후 이용합니다."
+      },
+      {
+        id: "gyoban-main",
+        name: "교반 본점",
+        shortName: "교반 본점",
+        category: "food",
+        catLabel: "음식",
+        color: "#e11d48",
+        icon: "🍜",
+        lat: 36.3524,
+        lng: 127.4195,
+        kakaoUrl: "https://kko.to/0IJbQ2mvXK",
+        walkLabel: "한남대 인근",
+        address: "대전광역시 대덕구 한남로12번길 21",
+        hours: "매장 영업시간에 따라 운영",
+        scenarios: ["campus"],
+        keywords: ["교반", "교반 본점", "음식", "한식", "덮밥", "밥집", "맛집", "도보"],
+        tip: "한남로12번길 라인에 위치한 한식 식사 메뉴 중심의 음식점입니다.",
+        docs: "⚠️ 주의사항: 점심시간 대기 발생 가능. 임시 휴일 혹은 공휴일은 표시되지 않기에 주의하세요.",
+        howTo: "1. 한남로12번길 인근 매장으로 이동합니다.\n2. 원하는 식사 메뉴를 주문해 이용합니다."
+      },
+      {
+        id: "sweet-coffee-tree",
+        name: "언제나달콤한커피나무",
+        shortName: "달콤한커피나무",
+        category: "cafe",
+        catLabel: "카페",
+        color: "#92400e",
+        icon: "☕",
+        lat: 36.3522,
+        lng: 127.4192,
+        kakaoUrl: "https://kko.to/WRfz7P0Vad",
+        walkLabel: "한남대 인근",
+        address: "대전광역시 대덕구 한남로12번길 35",
+        hours: "카페 영업시간에 따라 운영",
+        scenarios: ["campus"],
+        keywords: ["언제나달콤한커피나무", "커피나무", "카페", "커피", "음료", "디저트", "도보"],
+        tip: "한남로12번길 35에 위치한 카페로, 커피와 음료·디저트를 즐기기 좋습니다.",
+        docs: "⚠️ 주의사항: 혼잡 시간대 장시간 자리 선점 자제. 임시 휴일 혹은 공휴일은 표시되지 않기에 주의하세요.",
+        howTo: "1. 한남로12번길 35 매장을 찾습니다.\n2. 카운터에서 음료·디저트를 주문합니다."
+      },
+      {
+        id: "mega-mgc-hnu",
+        name: "메가MGC커피 대전한남대점",
+        shortName: "메가MGC커피",
+        category: "cafe",
+        catLabel: "카페",
+        color: "#92400e",
+        icon: "🥤",
+        lat: 36.3516,
+        lng: 127.4209,
+        kakaoUrl: "https://kko.to/Ish_MwTbIT",
+        walkLabel: "한남대 정문 인근",
+        address: "대전광역시 대덕구 한남로 18",
+        hours: "매일 커피·음료 영업시간 운영",
+        scenarios: ["campus"],
+        keywords: ["메가MGC커피", "메가커피", "대전한남대점", "카페", "아메리카노", "음료", "테이크아웃", "도보"],
+        tip: "한남대학교 인근에서 가성비 음료와 커피를 빠르게 테이크아웃하기 좋은 카페입니다.",
+        docs: "⚠️ 주의사항: 수업 전·후 피크타임 대기 발생 가능, 픽업 번호 확인. 임시 휴일 혹은 공휴일은 표시되지 않기에 주의하세요.",
+        howTo: "1. 한남대 인근 매장을 방문합니다.\n2. 매장 키오스크 또는 안내에 따라 음료를 주문하고 수령합니다."
+      },
+      {
+        id: "daejeon-hankook-hospital",
+        name: "대전한국병원",
+        shortName: "대전한국병원",
+        category: "health",
+        catLabel: "병원·의료",
+        color: "#dc2626",
+        icon: "🏥",
+        lat: 36.3468,
+        lng: 127.4315,
+        kakaoUrl: "https://kko.to/Bw1B5N-br-",
+        walkLabel: "성남·홍도 방면",
+        address: "대전광역시 동구 동서대로 1672",
+        hours: "진료과별 상이 (응급·입원 진료 안내 확인)",
+        scenarios: ["hongdo"],
+        keywords: ["대전한국병원", "한국병원", "병원", "종합병원", "진료", "응급실", "의료"],
+        tip: "동서대로 변에 위치한 종합병원으로, 외래 진료 및 의료 서비스 이용 시 활용할 수 있습니다.",
+        docs: "⚠️ 주의사항: 신분증 지참 및 진료과별 접수·야간/응급 운영시간 확인. 임시 휴일 혹은 공휴일은 표시되지 않기에 주의하세요.",
+        howTo: "1. 진료과 운영시간과 접수 절차를 먼저 확인합니다.\n2. 신분증을 지참해 원무과 접수 후 해당 진료과에서 진료받습니다."
+      },
+      {
+        id: "seongmo-eye-clinic",
+        name: "성모눈빛안과의원",
+        shortName: "성모눈빛안과",
+        category: "health",
+        catLabel: "병원·의료",
+        color: "#dc2626",
+        icon: "👁️",
+        lat: 36.3459,
+        lng: 127.4288,
+        kakaoUrl: "https://kko.to/qmgDapfcVo",
+        walkLabel: "홍도·동서대로 방면",
+        address: "대전광역시 동구 동서대로 1629-6 3층",
+        hours: "의원 진료시간에 따라 운영",
+        scenarios: ["hongdo"],
+        keywords: ["성모눈빛안과의원", "성모눈빛안과", "안과", "눈", "시력", "병원", "의료"],
+        tip: "홍도동 동서대로 인근에 위치한 안과의원으로, 눈 건강 및 안과 진료를 볼 수 있습니다.",
+        docs: "⚠️ 주의사항: 안약 점안·검사 시 시야 흐림 가능하므로 운전 자제 및 신분증 지참. 임시 휴일 혹은 공휴일은 표시되지 않기에 주의하세요.",
+        howTo: "1. 진료시간을 확인한 뒤 동서대로 1629-6 건물 3층으로 방문합니다.\n2. 접수 후 안과 진료를 받습니다."
+      },
+      {
+        id: "raon-pet-hospital",
+        name: "라온펫동물병원",
+        shortName: "라온펫동물병원",
+        category: "health",
+        catLabel: "병원·의료",
+        color: "#dc2626",
+        icon: "🐾",
+        lat: 36.3471,
+        lng: 127.4296,
+        kakaoUrl: "https://kko.to/S07-f6diDK",
+        walkLabel: "홍도·계족로 방면",
+        address: "대전광역시 동구 계족로 405",
+        hours: "동물병원 진료시간에 따라 운영",
+        scenarios: ["hongdo"],
+        keywords: ["라온펫동물병원", "동물병원", "반려동물", "강아지", "고양이", "예방접종", "진료"],
+        tip: "홍도동 계족로 인근에 위치한 동물병원으로, 반려동물 진료 및 예방접종·건강 상담을 이용할 수 있습니다.",
+        docs: "⚠️ 주의사항: 이동장·목줄 필수 착용 및 진료시간·휴진 여부 사전 확인. 임시 휴일 혹은 공휴일은 표시되지 않기에 주의하세요.",
+        howTo: "1. 진료시간과 예약 여부를 먼저 확인합니다.\n2. 반려동물을 안전하게 이동시켜 접수 후 진료받습니다."
+      },
+      {
+        id: "seoul-surgery-clinic",
+        name: "서울외과의원",
+        shortName: "서울외과의원",
+        category: "health",
+        catLabel: "병원·의료",
+        color: "#dc2626",
+        icon: "🩺",
+        lat: 36.3464,
+        lng: 127.4304,
+        kakaoUrl: "https://kko.to/jeZXKM0Vc5",
+        walkLabel: "용전·동서대로 방면",
+        address: "대전광역시 동구 동서대로 1651",
+        hours: "의원 진료시간에 따라 운영",
+        scenarios: ["hongdo"],
+        keywords: ["서울외과의원", "서울외과", "외과", "상처", "소독", "진료", "병원"],
+        tip: "동서대로 1651에 위치한 외과의원으로, 외과 진료 및 처치를 받을 수 있습니다.",
+        docs: "⚠️ 주의사항: 신분증 지참 및 의원 점심시간·휴진일 확인. 임시 휴일 혹은 공휴일은 표시되지 않기에 주의하세요.",
+        howTo: "1. 의원 진료시간을 확인하고 방문합니다.\n2. 접수 후 외과 진료를 받습니다."
+      },
+      {
+        id: "joseonghyeon-family-clinic",
+        name: "조성현가정의학과의원",
+        shortName: "조성현가정의학과",
+        category: "health",
+        catLabel: "병원·의료",
+        color: "#dc2626",
+        icon: "💊",
+        lat: 36.3479,
+        lng: 127.4274,
+        kakaoUrl: "https://kko.to/VtsmN4o2k9",
+        walkLabel: "홍도동 방면",
+        address: "대전광역시 동구 동산초교로 41, 2층 201호",
+        hours: "의원 진료시간에 따라 운영",
+        scenarios: ["hongdo"],
+        keywords: ["조성현가정의학과의원", "조성현가정의학과", "가정의학과", "감기", "진료", "병원", "의료", "도보"],
+        tip: "홍도동 동산초교로 인근에 위치한 가정의학과의원으로, 일반 진료 및 건강 상담을 이용할 수 있습니다.",
+        docs: "⚠️ 주의사항: 신분증 지참 및 진료시간 확인 후 방문. 임시 휴일 혹은 공휴일은 표시되지 않기에 주의하세요.",
+        howTo: "1. 진료시간을 확인 후 동산초교로 41 건물 2층 201호로 방문합니다.\n2. 접수 후 진료를 받습니다."
+      },
+      {
+        id: "ojeong-book-cafe",
+        name: "오정북카페",
+        shortName: "오정북카페",
+        category: "cafe",
+        catLabel: "카페",
+        color: "#92400e",
+        icon: "📚",
+        lat: 36.3506,
+        lng: 127.4228,
+        kakaoUrl: "https://kko.to/lznKqYR49n",
+        walkLabel: "오정동 방면",
+        address: "대전광역시 대덕구 동산초교로 82",
+        hours: "운영시간 확인 후 방문",
+        scenarios: ["hongdo"],
+        keywords: ["오정북카페", "북카페", "카페", "책", "독서", "휴식", "공간", "도보"],
+        tip: "동산초교로 82에 위치한 북카페 공간으로, 책과 함께 차분한 시간을 보내기 좋습니다.",
+        docs: "⚠️ 주의사항: 운영시간 및 이용 규칙 확인 후 방문. 임시 휴일 혹은 공휴일은 표시되지 않기에 주의하세요.",
+        howTo: "1. 동산초교로 82 위치로 이동합니다.\n2. 현장 안내에 따라 좌석 및 공간을 이용합니다."
+      },
+      {
+        id: "dtu-library-1",
+        name: "대전신학대학교 중앙도서관",
+        shortName: "대전신학대 도서관",
+        category: "lib",
+        catLabel: "도서관·교내",
+        color: "#7c3aed",
+        icon: "📘",
+        lat: 36.3562,
+        lng: 127.4285,
+        kakaoUrl: "https://kko.to/bwSHGq3b1r",
+        walkLabel: "홍도·용전 인근",
+        address: "대전광역시 동구 동산초교로 105",
+        hours: "도서관 개방·열람시간 확인 후 방문",
+        scenarios: ["hongdo"],
+        keywords: ["대전신학대학교 중앙도서관", "대전신학대", "중앙도서관", "도서관", "열람", "자료"],
+        tip: "대전신학대학교 중앙도서관 위치 안내용으로 등록된 도서관 거점입니다.",
+        docs: "⚠️ 주의사항: 외부인 열람·이용 가능 여부는 해당 도서관 규정 확인 필요. 임시 휴일 혹은 공휴일은 표시되지 않기에 주의하세요.",
+        howTo: "1. 장소 바로가기 링크로 정확한 건물 위치를 확인합니다.\n2. 도서관 운영 규정과 출입 절차를 확인 후 이용합니다."
+      },
+      {
+        id: "hnu-central-library",
+        name: "한남대학교 중앙도서관",
+        shortName: "한남대 중앙도서관",
+        category: "lib",
+        catLabel: "도서관·교내",
+        color: "#7c3aed",
+        icon: "🏫",
+        lat: 36.3541,
+        lng: 127.4212,
+        kakaoUrl: "https://kko.to/UPrw60U49m",
+        walkLabel: "한남대 교내",
+        address: "대전광역시 대덕구 한남로 70",
+        hours: "학기·방학 및 열람실별 운영시간 적용",
+        scenarios: ["campus"],
+        keywords: ["한남대학교 중앙도서관", "한남대 중앙도서관", "중앙도서관", "도서관", "열람실", "대출", "공부", "도보"],
+        tip: "한남대학교 학생들의 핵심 학습·자료 열람 및 도서 대출 공간인 중앙도서관입니다.",
+        docs: "⚠️ 주의사항: 모바일 학생증 또는 학생증 필수, 열람실 정숙 및 반납일 준수. 임시 휴일 혹은 공휴일은 표시되지 않기에 주의하세요.",
+        howTo: "1. 중앙도서관 출입 시 모바일 학생증 또는 학생증을 준비합니다.\n2. 도서 검색 후 서가에서 찾거나 열람실 좌석을 배정받아 이용합니다."
+      },
+      {
+        id: "ds-fitness-hnu",
+        name: "DS휘트니스 한남대점",
+        shortName: "DS휘트니스",
+        category: "fitness",
+        catLabel: "운동·헬스",
+        color: "#0284c7",
+        icon: "🏋️",
+        lat: 36.3519,
+        lng: 127.4202,
+        kakaoUrl: "https://naver.me/Gfr62p9F",
+        walkLabel: "한남대 인근",
+        address: "대전광역시 대덕구 한남로 35 2층",
+        hours: "매장 운영시간에 따라 운영",
+        scenarios: ["campus"],
+        keywords: ["DS휘트니스", "DS휘트니스 한남대점", "헬스", "헬스장", "운동", "휘트니스", "피트니스", "PT", "도보"],
+        tip: "한남로 35 2층에 위치한 피트니스 센터로, 학교 인근에서 웨이트·유산소 운동을 하기 좋습니다.",
+        docs: "⚠️ 주의사항: 실내 전용 운동화 착용 및 기구 사용 후 수건 닦기. 임시 휴일 혹은 공휴일은 표시되지 않기에 주의하세요.",
+        howTo: "1. 대전광역시 대덕구 한남로 35 건물 2층으로 올라갑니다.\n2. 회원 등록 또는 일일권·상담 안내를 받은 뒤 운동 시설을 이용합니다."
+      },
+      {
+        id: "hannam-health",
+        name: "한남헬스",
+        shortName: "한남헬스",
+        category: "fitness",
+        catLabel: "운동·헬스",
+        color: "#0284c7",
+        icon: "💪",
+        lat: 36.3515,
+        lng: 127.4196,
+        kakaoUrl: "https://kko.to/7xKPJpLtbS",
+        walkLabel: "한남대 인근",
+        address: "대전광역시 대덕구 한남로 14",
+        hours: "매장 운영시간에 따라 운영",
+        scenarios: ["campus"],
+        keywords: ["한남헬스", "헬스", "헬스장", "운동", "웨이트", "피트니스", "도보"],
+        tip: "한남대학교 인근 생활권에서 접근하기 좋은 헬스장입니다.",
+        docs: "⚠️ 주의사항: 실내 전용 운동화 착용 및 운영시간 확인. 임시 휴일 혹은 공휴일은 표시되지 않기에 주의하세요.",
+        howTo: "1. 장소 바로가기 링크로 상세 위치와 운영시간을 확인합니다.\n2. 이용권 등록 후 실내 운동화를 착용하고 이용합니다."
+      },
+      {
+        id: "jj-fitness-pilates",
+        name: "JJ휘트니스앤필라테스",
+        shortName: "JJ휘트니스",
+        category: "fitness",
+        catLabel: "운동·헬스",
+        color: "#0284c7",
+        icon: "🧘",
+        lat: 36.3574,
+        lng: 127.4235,
+        kakaoUrl: "https://kko.to/W6O_A4snGm",
+        walkLabel: "한남대·중리 인근",
+        address: "대전광역시 대덕구 중리로 12",
+        hours: "매장 운영시간 및 수업 시간표에 따라 운영",
+        scenarios: ["hongdo"],
+        keywords: ["JJ휘트니스앤필라테스", "JJ휘트니스", "필라테스", "헬스", "휘트니스", "운동", "체형교정"],
+        tip: "헬스와 필라테스를 함께 이용할 수 있는 운동 센터입니다.",
+        docs: "⚠️ 주의사항: 필라테스 수업 예약 및 취소 마감시간 확인. 임시 휴일 혹은 공휴일은 표시되지 않기에 주의하세요.",
+        howTo: "1. 필라테스 수업 이용 시 시간표와 예약 여부를 먼저 확인합니다.\n2. 헬스·필라테스 프로그램 안내에 따라 방문 이용합니다."
+      },
+      {
+        id: "the-body-gym",
+        name: "더바디짐",
+        shortName: "더바디짐",
+        category: "fitness",
+        catLabel: "운동·헬스",
+        color: "#0284c7",
+        icon: "🏃",
+        lat: 36.3508,
+        lng: 127.4241,
+        kakaoUrl: "https://kko.to/9vF9SvM5k4",
+        walkLabel: "오정·홍도 인근",
+        address: "대전광역시 대덕구 한남로24번길 18",
+        hours: "매장 운영시간에 따라 운영",
+        scenarios: ["hongdo"],
+        keywords: ["더바디짐", "헬스", "헬스장", "운동", "PT", "바디짐", "피트니스", "도보"],
+        tip: "한남대 인근 주거 생활권에서 이용할 수 있는 피트니스 짐입니다.",
+        docs: "⚠️ 주의사항: 실내 운동화 착용 및 상담·영업시간 사전 확인. 임시 휴일 혹은 공휴일은 표시되지 않기에 주의하세요.",
+        howTo: "1. 장소 바로가기 링크에서 영업시간과 상담 가능 시간을 확인합니다.\n2. 방문 상담 또는 회원 등록 후 이용합니다."
       }
     ];
 
-    const MISSIONS = [
-      { id: "m1", text: "오정동 행정복지센터에서 전입신고 & 확정일자 받기", placeId: "ojeong-center" },
-      { id: "m2", text: "한남대 56주년기념관 무인민원발급기 위치 확인하기", placeId: "hnu-kiosk" },
-      { id: "m3", text: "대전시 공영자전거 '타슈' 앱 깔고 한남대 정문 대여소 확인", placeId: "tashu-hnu" },
-      { id: "m4", text: "대덕구보건소 방문해 무료 인바디(체성분) 측정해보기", placeId: "daedeok-health" },
-      { id: "m5", text: "자취방에서 가장 가까운 오정지구대 위치 익혀두기", placeId: "ojeong-police" }
-    ];
+    const PRIMARY_COORD_KEY = "hnu_selected_13_places_v1";
+    const LEGACY_COORD_KEY = "hnu_custom_places_coords_v1";
+    const SCHEDULE_STORAGE_KEY = "hnu_calendar_todos_v1";
 
-    const CENTER_COORD = { lat: 36.3515, lng: 127.4198 };
+    function getMergedSavedCoords() {
+      const legacy = JSON.parse(localStorage.getItem(LEGACY_COORD_KEY) || "{}");
+      const primary = JSON.parse(localStorage.getItem(PRIMARY_COORD_KEY) || "{}");
+      return { ...legacy, ...primary };
+    }
+
+    function getOriginPoint() {
+      if (userLocation && typeof userLocation.lat === "number" && typeof userLocation.lng === "number") {
+        return { lat: userLocation.lat, lng: userLocation.lng, label: "내 위치" };
+      }
+      return { lat: HNU_CENTER.lat, lng: HNU_CENTER.lng, label: "한남대 기준" };
+    }
+
+    function loadPlacesWithin2Km() {
+      const savedCoords = getMergedSavedCoords();
+      const origin = getOriginPoint();
+
+      const pinnedSavedPlaces = Object.values(foldersState.savedPlaces)
+        .map(sp => sp.placeSnapshot)
+        .filter(snap => snap && !DEFAULT_PLACES.some(d => d.id === snap.id));
+
+      const combined = [
+        ...DEFAULT_PLACES.map(p => {
+          const hasCustom = Boolean(
+            savedCoords[p.id] &&
+            typeof savedCoords[p.id].lat === "number" &&
+            typeof savedCoords[p.id].lng === "number"
+          );
+          const lat = hasCustom ? savedCoords[p.id].lat : p.lat;
+          const lng = hasCustom ? savedCoords[p.id].lng : p.lng;
+          return { ...p, lat, lng, isDynamic: false };
+        }),
+        ...pinnedSavedPlaces.map(pp => ({ ...pp, isDynamic: false, isPinnedByUser: true }))
+      ];
+
+      return combined
+        .map(p => {
+          const folder = getFolderForPlace(p.id);
+          const hnuMeters = getDistanceMeters(HNU_CENTER.lat, HNU_CENTER.lng, p.lat, p.lng);
+          const originMeters = getDistanceMeters(origin.lat, origin.lng, p.lat, p.lng);
+          const distLabel = userLocation
+            ? `${origin.label} ${formatDistMeters(originMeters)}`
+            : formatDistText(hnuMeters, p.walkLabel);
+
+          return {
+            ...p,
+            tip: appendReservationTip(p.tip),
+            docs: appendHolidayNotice(p.docs),
+            color: folder ? folder.color : p.color,
+            savedFolder: folder || null,
+            meters: hnuMeters,
+            originMeters,
+            distance: distLabel
+          };
+        })
+        .filter(p => p.meters < MAX_DISTANCE_METERS)
+        .sort((a, b) => a.originMeters - b.originMeters);
+    }
+
+    let PLACES = loadPlacesWithin2Km();
+
+    function findAnyPlaceById(id) {
+      return (
+        PLACES.find(p => p.id === id) ||
+        discoveredUnregisteredPlaces.find(p => p.id === id) ||
+        foldersState.savedPlaces[id]?.placeSnapshot ||
+        null
+      );
+    }
+
+    let isDesktopSidebarHidden = false;
+    function toggleDesktopSidebar() {
+      const sidebar = document.getElementById('sidebar');
+      const btn = document.getElementById('desktopSidebarToggleBtn');
+      if (!sidebar || !btn) return;
+
+      isDesktopSidebarHidden = !isDesktopSidebarHidden;
+      sidebar.classList.toggle('desktop-hidden', isDesktopSidebarHidden);
+      btn.textContent = isDesktopSidebarHidden ? '▶ 목록 열기' : '◀ 창 숨기기';
+
+      setTimeout(() => {
+        if (map) map.relayout();
+      }, 220);
+    }
+
+    async function queryKakaoLocalInfo(place, restKey) {
+      const authHeader = `KakaoAK ${restKey}`;
+      const keywordUrl = `https://dapi.kakao.com/v2/local/search/keyword.json?query=${encodeURIComponent(place.name)}&x=${HNU_CENTER.lng}&y=${HNU_CENTER.lat}&radius=${MAX_DISTANCE_METERS}`;
+
+      const res = await fetch(keywordUrl, {
+        headers: { Authorization: authHeader }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data.documents && data.documents.length > 0) {
+          const doc = data.documents[0];
+          return {
+            lat: Number(parseFloat(doc.y).toFixed(6)),
+            lng: Number(parseFloat(doc.x).toFixed(6)),
+            address: doc.road_address_name || doc.address_name || place.address,
+            categoryGroupCode: doc.category_group_code || "",
+            categoryName: doc.category_name || ""
+          };
+        }
+      }
+
+      if (place.address) {
+        const addrUrl = `https://dapi.kakao.com/v2/local/search/address.json?query=${encodeURIComponent(place.address)}`;
+        const addrRes = await fetch(addrUrl, {
+          headers: { Authorization: authHeader }
+        });
+        if (addrRes.ok) {
+          const addrData = await addrRes.json();
+          if (addrData.documents && addrData.documents.length > 0) {
+            const adoc = addrData.documents[0];
+            return {
+              lat: Number(parseFloat(adoc.y).toFixed(6)),
+              lng: Number(parseFloat(adoc.x).toFixed(6)),
+              address: adoc.road_address?.address_name || adoc.address_name || place.address,
+              categoryGroupCode: "",
+              categoryName: ""
+            };
+          }
+        }
+      }
+      return null;
+    }
+
+    async function searchUnregisteredPlacesViaKakao(queryText, limit = 5) {
+      const cleanKey = (KAKAO_REST_API_KEY || "").trim().replace(/^KakaoAK\s+/i, "");
+      const q = (queryText || "").trim();
+      if (!cleanKey || !q) return [];
+
+      const origin = getOriginPoint();
+      let docs = [];
+
+      try {
+        let categoryCode = "";
+        if (/약국/.test(q) && !/병원|의원|안과|치과|동물/.test(q)) {
+          categoryCode = "PM9";
+        } else if (/병원|의원|안과|치과|한의원|산부인과|내과|외과|소아과/.test(q) && !/약국/.test(q)) {
+          categoryCode = "HP8";
+        }
+
+        if (categoryCode) {
+          const catUrl = `https://dapi.kakao.com/v2/local/search/category.json?category_group_code=${categoryCode}&x=${origin.lng}&y=${origin.lat}&radius=${MAX_DISTANCE_METERS}&sort=distance&size=${limit}`;
+          const catRes = await fetch(catUrl, {
+            headers: { Authorization: `KakaoAK ${cleanKey}` }
+          });
+          if (catRes.ok) {
+            const catData = await catRes.json();
+            docs = catData.documents || [];
+          }
+        }
+
+        if (docs.length === 0) {
+          const kwUrl = `https://dapi.kakao.com/v2/local/search/keyword.json?query=${encodeURIComponent(q)}&x=${origin.lng}&y=${origin.lat}&radius=${MAX_DISTANCE_METERS}&size=${limit}`;
+          const res = await fetch(kwUrl, {
+            headers: { Authorization: `KakaoAK ${cleanKey}` }
+          });
+          if (res.ok) {
+            const data = await res.json();
+            docs = data.documents || [];
+          }
+        }
+
+        const foundList = [];
+        for (const doc of docs) {
+          const lat = Number(parseFloat(doc.y).toFixed(6));
+          const lng = Number(parseFloat(doc.x).toFixed(6));
+          const hnuDist = getDistanceMeters(HNU_CENTER.lat, HNU_CENTER.lng, lat, lng);
+          if (hnuDist >= MAX_DISTANCE_METERS) continue;
+
+          const existsInMap = PLACES.some(p =>
+            p.name.replace(/\s+/g, "") === (doc.place_name || "").replace(/\s+/g, "") ||
+            getDistanceMeters(p.lat, p.lng, lat, lng) < 25
+          );
+          if (existsInMap) continue;
+
+          const catKey = mapKakaoCategoryToAppCategory(doc.category_group_code, doc.category_name, "life");
+          const meta = CATEGORY_META[catKey] || CATEGORY_META.life;
+          const placeId = `kakao-live-${doc.id || `${lat}_${lng}`}`;
+          const originMeters = getDistanceMeters(origin.lat, origin.lng, lat, lng);
+
+          const placeObj = {
+            id: placeId,
+            name: doc.place_name,
+            shortName: doc.place_name.slice(0, 8),
+            category: catKey,
+            catLabel: meta.catLabel,
+            color: meta.color,
+            icon: meta.icon,
+            lat,
+            lng,
+            kakaoUrl: doc.place_url || `https://map.kakao.com/link/search/${encodeURIComponent(doc.place_name)}`,
+            walkLabel: "미저장 검색 장소",
+            address: doc.road_address_name || doc.address_name || "한남대 인근",
+            hours: doc.phone ? `문의: ${doc.phone}` : "영업시간은 지도 링크에서 확인",
+            scenarios: ["campus", "hongdo"],
+            keywords: [doc.place_name, doc.category_name, meta.catLabel, q, "도보"].filter(Boolean),
+            tip: appendReservationTip(`${doc.category_name || meta.catLabel} · 우측 상단 [⭐ 저장]을 누르면 폴더에 저장되고 지도에 핀이 고정됩니다.`),
+            docs: appendHolidayNotice("⚠️ 주의사항: 저장 전 미등록 장소로, [⭐ 저장] 버튼을 누르면 지도에 고정됩니다. 방문 전 운영시간을 확인하세요."),
+            howTo: "1. 우측 상단 [⭐ 저장] 버튼으로 원하는 폴더에 저장하면 지도에 핀이 고정됩니다.\n2. 지도 링크 또는 길찾기로 상세 위치를 확인하세요.",
+            distance: `${origin.label} ${formatDistMeters(originMeters)}`,
+            isDynamic: true,
+            isPinnedByUser: false
+          };
+
+          const idx = discoveredUnregisteredPlaces.findIndex(d => d.id === placeId);
+          if (idx >= 0) discoveredUnregisteredPlaces[idx] = placeObj;
+          else discoveredUnregisteredPlaces.push(placeObj);
+          foundList.push(placeObj);
+        }
+
+        return foundList;
+      } catch (_) {
+        return [];
+      }
+    }
+
+    async function syncPlacesWithKakaoRestApi() {
+      const cleanKey = (KAKAO_REST_API_KEY || "").trim().replace(/^KakaoAK\s+/i, "");
+      if (!cleanKey) return;
+
+      const savedCoords = getMergedSavedCoords();
+      for (const basePlace of DEFAULT_PLACES) {
+        try {
+          const found = await queryKakaoLocalInfo(basePlace, cleanKey);
+          if (found) {
+            if (!savedCoords[basePlace.id]) {
+              const meters = getDistanceMeters(HNU_CENTER.lat, HNU_CENTER.lng, found.lat, found.lng);
+              if (meters < MAX_DISTANCE_METERS) {
+                basePlace.lat = found.lat;
+                basePlace.lng = found.lng;
+              }
+            }
+            if (found.address) {
+              basePlace.address = found.address;
+            }
+            const unifiedCat = mapKakaoCategoryToAppCategory(
+              found.categoryGroupCode,
+              found.categoryName,
+              basePlace.category
+            );
+            applyCategoryMeta(basePlace, unifiedCat);
+          }
+        } catch (_) {}
+      }
+
+      PLACES = loadPlacesWithin2Km();
+      document.getElementById("allCountChip").textContent = PLACES.length;
+      renderTopSavedFilesBar();
+      renderList();
+      if (activeTab === 'calendar') renderCalendarPanel();
+      if (activeTab === 'folders') renderFoldersPanel();
+      if (selectedPlaceId) {
+        selectPlace(selectedPlaceId, false, false);
+      }
+    }
+
+    function renderUserLocationPin() {
+      if (!map || !userLocation) return;
+      if (userLocOverlay) {
+        userLocOverlay.setMap(null);
+        userLocOverlay = null;
+      }
+      const el = document.createElement('div');
+      el.className = 'my-loc-pin';
+      el.textContent = '📍 내 위치';
+      userLocOverlay = new kakao.maps.CustomOverlay({
+        position: new kakao.maps.LatLng(userLocation.lat, userLocation.lng),
+        content: el,
+        yAnchor: 1.2
+      });
+      userLocOverlay.setMap(map);
+    }
+
+    function locateUser(panToUser = true) {
+      const btn = document.getElementById('myLocBtn');
+      const statusEl = document.getElementById('locStatusText');
+
+      if (!navigator.geolocation) {
+        statusEl.textContent = "이 브라우저는 위치 서비스를 지원하지 않습니다 (기준: 한남대학교)";
+        return;
+      }
+
+      btn.textContent = "📡 위치 확인 중...";
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          userLocation = {
+            lat: Number(pos.coords.latitude.toFixed(6)),
+            lng: Number(pos.coords.longitude.toFixed(6)),
+            isLive: true
+          };
+          walkCache.clear();
+          btn.textContent = "📍 내 위치 갱신";
+          btn.classList.add('active-loc');
+          statusEl.textContent = "내 위치 확인 완료 · 도보 거리 반영 중";
+          renderUserLocationPin();
+          PLACES = loadPlacesWithin2Km();
+          document.getElementById('allCountChip').textContent = PLACES.length;
+          renderList();
+          if (map && panToUser) {
+            map.panTo(new kakao.maps.LatLng(userLocation.lat, userLocation.lng));
+          }
+          if (selectedPlaceId) {
+            selectPlace(selectedPlaceId, false, false);
+          }
+        },
+        () => {
+          btn.textContent = "📍 내 위치 확인";
+          statusEl.textContent = "위치 권한 미허용 · 한남대학교 기준으로 안내 중";
+        },
+        { enableHighAccuracy: true, timeout: 8000, maximumAge: 30000 }
+      );
+    }
+
+    async function getRealtimeWalkInfo(place) {
+      const origin = getOriginPoint();
+      const cacheKey = `${origin.lat},${origin.lng}->${place.lat},${place.lng}`;
+      if (walkCache.has(cacheKey)) {
+        return walkCache.get(cacheKey);
+      }
+
+      const straightMeters = getDistanceMeters(origin.lat, origin.lng, place.lat, place.lng);
+      let walkMeters = Math.round(straightMeters * 1.22);
+      let walkMinutes = Math.max(1, walkMeters / 80);
+      let sourceLabel = `${origin.label} 기준 실거리 환산`;
+
+      const cleanKey = (KAKAO_REST_API_KEY || "").trim().replace(/^KakaoAK\s+/i, "");
+      if (cleanKey) {
+        try {
+          const url = `https://apis-navi.kakaomobility.com/v1/directions?origin=${origin.lng},${origin.lat}&destination=${place.lng},${place.lat}&priority=RECOMMEND`;
+          const res = await fetch(url, {
+            headers: { Authorization: `KakaoAK ${cleanKey}` }
+          });
+          if (res.ok) {
+            const data = await res.json();
+            const summary = data.routes?.[0]?.summary;
+            if (summary && typeof summary.distance === "number") {
+              walkMeters = Math.max(straightMeters, Math.round(summary.distance * 0.92));
+              walkMinutes = Math.max(1, walkMeters / 80);
+              sourceLabel = `${origin.label} 기준 경로 안내`;
+            }
+          }
+        } catch (_) {}
+      }
+
+      const result = {
+        originLabel: origin.label,
+        straightMeters,
+        walkText: `🚶 도보 약 ${formatMinutes(walkMinutes)} (${formatDistMeters(walkMeters)})`,
+        sourceLabel
+      };
+      walkCache.set(cacheKey, result);
+      return result;
+    }
+
     let map = null;
     let overlays = {};
     let radiusCircle = null;
     let currentFilter = "all";
     let currentScenario = null;
     let selectedPlaceId = null;
+    let activeTab = "list";
 
-    // 카카오맵 SDK 로드 후 초기화
     kakao.maps.load(() => {
       const container = document.getElementById('map');
       const options = {
-        center: new kakao.maps.LatLng(CENTER_COORD.lat, CENTER_COORD.lng),
+        center: new kakao.maps.LatLng(HNU_CENTER.lat, HNU_CENTER.lng),
         level: 4
       };
       map = new kakao.maps.Map(container, options);
 
-      // 한남대 정문 기준 도보 약 10분(반경 650m) 원형 가이드
       radiusCircle = new kakao.maps.Circle({
-        center: new kakao.maps.LatLng(36.3532, 127.4207),
-        radius: 650,
+        center: new kakao.maps.LatLng(HNU_CENTER.lat, HNU_CENTER.lng),
+        radius: MAX_DISTANCE_METERS,
         strokeWeight: 2,
         strokeColor: '#1e40af',
-        strokeOpacity: 0.7,
+        strokeOpacity: 0.65,
         strokeStyle: 'dashed',
         fillColor: '#3b82f6',
-        fillOpacity: 0.08
+        fillOpacity: 0.05
       });
       radiusCircle.setMap(map);
 
+      document.getElementById('allCountChip').textContent = PLACES.length;
+      document.getElementById('folderCountSpan').textContent = foldersState.folders.length;
+      renderTopSavedFilesBar();
       renderList();
-      renderChecklist();
+      renderCalendarPanel();
+      renderFoldersPanel();
+      initBotGreeting();
+      locateUser(false);
+      syncPlacesWithKakaoRestApi();
     });
 
     function resetCenter() {
       if (!map) return;
-      map.panTo(new kakao.maps.LatLng(CENTER_COORD.lat, CENTER_COORD.lng));
+      map.panTo(new kakao.maps.LatLng(HNU_CENTER.lat, HNU_CENTER.lng));
       map.setLevel(4);
     }
 
-    // 카카오 CustomOverlay로 커스텀 핀 렌더링
     function renderOverlays(filteredPlaces) {
       if (!map) return;
       Object.values(overlays).forEach(ov => ov.setMap(null));
       overlays = {};
 
-      filteredPlaces.forEach(place => {
+      filteredPlaces.forEach((place, idx) => {
         const el = document.createElement('div');
         el.className = `kakao-pin ${selectedPlaceId === place.id ? 'active' : ''}`;
         el.style.backgroundColor = place.color;
-        el.textContent = `${place.icon} ${place.name.split(' ')[0]}`;
+        el.style.zIndex = selectedPlaceId === place.id ? '30' : String(5 + idx);
+        const shortName = place.shortName || place.name.split(' ')[0];
+        el.textContent = `${place.icon} ${shortName}`;
         el.title = `${place.name} (${place.distance})`;
-        el.addEventListener('click', () => selectPlace(place.id));
+        el.addEventListener('click', (e) => {
+          e.stopPropagation();
+          selectPlace(place.id, false, true);
+        });
 
         const overlay = new kakao.maps.CustomOverlay({
           position: new kakao.maps.LatLng(place.lat, place.lng),
@@ -543,34 +2853,41 @@
       });
     }
 
-    function renderList() {
+    function getFilteredPlaces() {
       const keyword = document.getElementById('searchInput').value.trim().toLowerCase();
-      const filtered = PLACES.filter(p => {
+      return PLACES.filter(p => {
         const matchCat = currentFilter === "all" || p.category === currentFilter;
-        const matchScenario = !currentScenario || p.scenarios.includes(currentScenario);
+        const matchScenario = !currentScenario || (p.scenarios && p.scenarios.includes(currentScenario));
         const matchKey = !keyword ||
           p.name.toLowerCase().includes(keyword) ||
-          p.tip.toLowerCase().includes(keyword) ||
-          p.catLabel.toLowerCase().includes(keyword) ||
-          p.address.toLowerCase().includes(keyword);
+          (p.tip && p.tip.toLowerCase().includes(keyword)) ||
+          (p.catLabel && p.catLabel.toLowerCase().includes(keyword)) ||
+          (p.address && p.address.toLowerCase().includes(keyword)) ||
+          (p.keywords && p.keywords.some(k => k.toLowerCase().includes(keyword)));
         return matchCat && matchScenario && matchKey;
       });
+    }
 
+    function renderList() {
+      const filtered = getFilteredPlaces();
       document.getElementById('countSpan').textContent = filtered.length;
       const listPanel = document.getElementById('listPanel');
 
       if (filtered.length === 0) {
-        listPanel.innerHTML = `<p style="text-align:center; color:#64748b; padding:30px 10px; font-size:13px;">검색 조건에 맞는 기관이 없습니다.<br>필터를 초기화해 보세요.</p>`;
+        listPanel.innerHTML = `<p style="text-align:center; color:#64748b; padding:30px 10px; font-size:13px;">조건과 일치하는 저장·등록 장소가 없습니다.<br>미등록 장소는 검색창이나 AI 챗봇에서 조회 후 [⭐ 저장]으로 핀을 고정해 보세요.</p>`;
       } else {
         listPanel.innerHTML = filtered.map(p => `
           <div class="place-card ${selectedPlaceId === p.id ? 'selected' : ''}" onclick="selectPlace('${p.id}')">
             <div class="place-top">
-              <span class="cat-tag" style="background:${p.color}">${p.icon} ${p.catLabel}</span>
+              <div style="display:flex; gap:5px; align-items:center; flex-wrap:wrap;">
+                <span class="cat-tag" style="background:${p.color}">${p.icon} ${p.catLabel}</span>
+                ${p.savedFolder ? `<span class="saved-folder-badge" style="background:${p.savedFolder.color}">📁 ${p.savedFolder.name}</span>` : ''}
+              </div>
               <span class="dist-badge">${p.distance}</span>
             </div>
             <div class="place-name">${p.name}</div>
             <div class="place-addr">${p.address}</div>
-            <div class="place-tip">${p.tip}</div>
+            <div class="place-tip">${appendReservationTip(p.tip)}</div>
           </div>
         `).join('');
       }
@@ -578,12 +2895,34 @@
       renderOverlays(filtered);
     }
 
-    function selectPlace(id) {
-      const place = PLACES.find(p => p.id === id);
+    function updateDrawerSaveButton(placeId) {
+      const btn = document.getElementById('drawerSaveBtn');
+      const badge = document.getElementById('dFolderBadge');
+      const folder = getFolderForPlace(placeId);
+      if (!btn || !badge) return;
+
+      if (folder) {
+        btn.classList.add('saved');
+        btn.textContent = `📁 ${folder.name} (해제)`;
+        badge.style.display = 'inline-block';
+        badge.style.background = folder.color;
+        badge.textContent = `📁 ${folder.name}`;
+      } else {
+        btn.classList.remove('saved');
+        btn.textContent = '⭐ 저장';
+        badge.style.display = 'none';
+      }
+    }
+
+    async function selectPlace(id, closeBotOnSelect = false, shouldPan = true) {
+      const place = findAnyPlaceById(id);
       if (!place) return;
 
+      if (closeBotOnSelect) toggleBot(false);
+
       selectedPlaceId = id;
-      if (map) {
+      const isOnMap = PLACES.some(p => p.id === id);
+      if (map && shouldPan && isOnMap) {
         map.panTo(new kakao.maps.LatLng(place.lat, place.lng));
         map.setLevel(3);
       }
@@ -594,53 +2933,514 @@
       document.getElementById('dName').textContent = place.name;
       document.getElementById('dAddr').textContent = place.address;
       document.getElementById('dHours').textContent = place.hours;
-      document.getElementById('dPhone').textContent = place.phone;
-      document.getElementById('dTip').textContent = place.tip;
-      document.getElementById('dDocs').textContent = place.docs;
+      document.getElementById('dRoute').textContent = "도보 거리를 확인하는 중입니다...";
+      document.getElementById('dTip').textContent = appendReservationTip(place.tip);
+      document.getElementById('dDocs').textContent = `${appendHolidayNotice(place.docs)}\n\n📌 이용 방법:\n${place.howTo}`;
+      updateDrawerSaveButton(id);
 
       const encodedName = encodeURIComponent(place.name);
+      document.getElementById('kakaoShareLink').href = place.kakaoUrl || `https://map.kakao.com/link/search/${encodedName}`;
       document.getElementById('kakaoLink').href = `https://map.kakao.com/link/to/${encodedName},${place.lat},${place.lng}`;
-      document.getElementById('naverLink').href = `https://map.naver.com/v5/search/${encodedName}`;
+      document.getElementById('naverLink').href = place.kakaoUrl && place.kakaoUrl.includes('naver.me')
+        ? place.kakaoUrl
+        : `https://map.naver.com/v5/search/${encodedName}`;
 
       document.getElementById('detailDrawer').classList.add('open');
       renderList();
+
+      const walkInfo = await getRealtimeWalkInfo(place);
+      if (selectedPlaceId === id) {
+        document.getElementById('dRoute').textContent =
+          `[${walkInfo.sourceLabel}]\n${walkInfo.walkText}`;
+      }
     }
 
     function closeDrawer() {
       document.getElementById('detailDrawer').classList.remove('open');
       selectedPlaceId = null;
+      activeSavedFilePlaceId = null;
+      renderTopSavedFilesBar();
       renderList();
     }
 
-    function renderChecklist() {
-      const saved = JSON.parse(localStorage.getItem('ojeong_missions') || '{}');
-      const panel = document.getElementById('checklistPanel');
-
-      panel.innerHTML = `
-        <p class="checklist-intro">오정동 자취·캠퍼스 생활을 시작할 때 꼭 해두면 좋은 5가지 미션입니다. 체크 상태는 브라우저에 자동 저장됩니다.</p>
-        ${MISSIONS.map(m => `
-          <div class="mission-item">
-            <input type="checkbox" ${saved[m.id] ? 'checked' : ''} onchange="toggleMission('${m.id}')" />
-            <div class="mission-text ${saved[m.id] ? 'done' : ''}">${m.text}</div>
-            <button class="mission-link" onclick="goMissionPlace('${m.placeId}')">위치보기</button>
-          </div>
-        `).join('')}
-      `;
+    function formatYMD(dateObj) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const d = String(dateObj.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
     }
 
-    function toggleMission(id) {
-      const saved = JSON.parse(localStorage.getItem('ojeong_missions') || '{}');
-      saved[id] = !saved[id];
-      localStorage.setItem('ojeong_missions', JSON.stringify(saved));
-      renderChecklist();
+    const TODAY_STR = formatYMD(new Date());
+    let calYear = new Date().getFullYear();
+    let calMonth = new Date().getMonth();
+    let selectedCalDate = TODAY_STR;
+
+    function loadSchedules() {
+      try {
+        return JSON.parse(localStorage.getItem(SCHEDULE_STORAGE_KEY) || '[]');
+      } catch (_) {
+        return [];
+      }
     }
 
-    function goMissionPlace(placeId) {
+    function saveSchedules(items) {
+      localStorage.setItem(SCHEDULE_STORAGE_KEY, JSON.stringify(items));
+    }
+
+    function changeCalMonth(delta) {
+      calMonth += delta;
+      if (calMonth < 0) {
+        calMonth = 11;
+        calYear -= 1;
+      } else if (calMonth > 11) {
+        calMonth = 0;
+        calYear += 1;
+      }
+      renderCalendarPanel();
+    }
+
+    function selectCalDay(dateStr) {
+      selectedCalDate = dateStr;
+      renderCalendarPanel();
+    }
+
+    function suggestPlaceIdFromTodoText(text) {
+      const q = (text || "").toLowerCase().replace(/\s+/g, "");
+      if (!q) return "";
+      let bestId = "";
+      let bestScore = 0;
+
+      PLACES.forEach(place => {
+        let score = 0;
+        const pName = place.name.toLowerCase().replace(/\s+/g, "");
+        if (q.includes(pName) || pName.includes(q)) score += 10;
+        (place.keywords || []).forEach(kw => {
+          const k = kw.toLowerCase();
+          if (k.length >= 2 && q.includes(k)) score += 5;
+        });
+        if (score > bestScore) {
+          bestScore = score;
+          bestId = place.id;
+        }
+      });
+      return bestId;
+    }
+
+    function addScheduleTodo() {
+      const titleInput = document.getElementById('todoTitleInput');
+      const placeSelect = document.getElementById('todoPlaceSelect');
+      if (!titleInput || !placeSelect) return;
+
+      const title = titleInput.value.trim();
+      if (!title) {
+        titleInput.focus();
+        return;
+      }
+
+      const linkedPlaceId = placeSelect.value || suggestPlaceIdFromTodoText(title);
+      const newItem = {
+        id: `todo_${Date.now()}`,
+        date: selectedCalDate,
+        title,
+        placeId: linkedPlaceId || "",
+        done: false
+      };
+
+      const items = loadSchedules();
+      items.push(newItem);
+      saveSchedules(items);
+      renderCalendarPanel();
+    }
+
+    function toggleScheduleTodo(id) {
+      const items = loadSchedules().map(it =>
+        it.id === id ? { ...it, done: !it.done } : it
+      );
+      saveSchedules(items);
+      renderCalendarPanel();
+    }
+
+    function deleteScheduleTodo(id) {
+      const items = loadSchedules().filter(it => it.id !== id);
+      saveSchedules(items);
+      renderCalendarPanel();
+    }
+
+    function updateSchedulePlaceLink(todoId, newPlaceId) {
+      const items = loadSchedules().map(it =>
+        it.id === todoId ? { ...it, placeId: newPlaceId } : it
+      );
+      saveSchedules(items);
+      renderCalendarPanel();
+    }
+
+    function openLinkedPlace(placeId) {
+      if (!placeId) return;
       currentFilter = "all";
       currentScenario = null;
       updateFilterUI();
-      selectPlace(placeId);
+      selectPlace(placeId, false, true);
     }
+
+    function renderCalendarPanel() {
+      const panel = document.getElementById('calendarPanel');
+      if (!panel) return;
+
+      const schedules = loadSchedules();
+      const firstDay = new Date(calYear, calMonth, 1).getDay();
+      const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+
+      const dayTasksMap = {};
+      schedules.forEach(s => {
+        dayTasksMap[s.date] = (dayTasksMap[s.date] || 0) + 1;
+      });
+
+      const dows = ['일', '월', '화', '수', '목', '금', '토']
+        .map(d => `<div class="cal-dow">${d}</div>`)
+        .join('');
+
+      let cells = '';
+      for (let i = 0; i < firstDay; i++) {
+        cells += `<div class="cal-day empty"></div>`;
+      }
+      for (let day = 1; day <= daysInMonth; day++) {
+        const dStr = `${calYear}-${String(calMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+        const isToday = dStr === TODAY_STR;
+        const isSel = dStr === selectedCalDate;
+        const hasTask = (dayTasksMap[dStr] || 0) > 0;
+        cells += `
+          <button type="button" class="cal-day ${isToday ? 'today' : ''} ${isSel ? 'selected' : ''}" onclick="selectCalDay('${dStr}')">
+            <span>${day}</span>
+            ${hasTask ? '<span class="cal-dot"></span>' : ''}
+          </button>
+        `;
+      }
+
+      const placeOptions = PLACES.map(p =>
+        `<option value="${p.id}">${p.icon} ${p.name} (${p.catLabel})</option>`
+      ).join('');
+
+      const dayTodos = schedules.filter(s => s.date === selectedCalDate);
+
+      const todoListHtml = dayTodos.length === 0
+        ? `<p style="text-align:center; color:#64748b; padding:18px 8px; font-size:12.5px;">선택한 날짜(${selectedCalDate})에 등록된 할 일이 없습니다.<br>위에서 할 일을 적고 장소를 연결해 보세요! (자동 저장)</p>`
+        : dayTodos.map(item => {
+            const linkedPlace = item.placeId ? findAnyPlaceById(item.placeId) : null;
+            return `
+              <div class="todo-item">
+                <input type="checkbox" ${item.done ? 'checked' : ''} onchange="toggleScheduleTodo('${item.id}')" />
+                <div class="todo-body">
+                  <div class="todo-title ${item.done ? 'done' : ''}">${item.title}</div>
+                  <div class="todo-place-row">
+                    ${
+                      linkedPlace
+                        ? `<button type="button" class="todo-place-badge" onclick="openLinkedPlace('${linkedPlace.id}')">📍 ${linkedPlace.name} 보기</button>`
+                        : `<span style="font-size:11px; color:#64748b;">연결된 장소 없음</span>`
+                    }
+                    <select style="font-size:11px; padding:2px 6px; border-radius:6px; border:1px solid #cbd5e1; max-width:155px;" onchange="updateSchedulePlaceLink('${item.id}', this.value)">
+                      <option value="">장소 변경/연결...</option>
+                      ${PLACES.map(p => `<option value="${p.id}" ${p.id === item.placeId ? 'selected' : ''}>${p.icon} ${p.name}</option>`).join('')}
+                    </select>
+                    <button type="button" class="todo-del-btn" onclick="deleteScheduleTodo('${item.id}')">삭제</button>
+                  </div>
+                </div>
+              </div>
+            `;
+          }).join('');
+
+      panel.innerHTML = `
+        <div class="cal-box">
+          <div class="cal-header">
+            <button type="button" class="cal-nav-btn" onclick="changeCalMonth(-1)">◀ 이전달</button>
+            <div class="cal-title">${calYear}년 ${calMonth + 1}월</div>
+            <button type="button" class="cal-nav-btn" onclick="changeCalMonth(1)">다음달 ▶</button>
+          </div>
+          <div class="cal-grid">
+            ${dows}
+            ${cells}
+          </div>
+        </div>
+
+        <div class="todo-form">
+          <div class="todo-date-label">📌 ${selectedCalDate} 일정 · 할 일 추가 (자동 저장)</div>
+          <input type="text" id="todoTitleInput" placeholder="예: 도서관 책 반납, 헬스장 운동, 부리또 먹기..." onkeydown="if(event.key==='Enter'){event.preventDefault(); addScheduleTodo();}" />
+          <select id="todoPlaceSelect">
+            <option value="">자동 추천 또는 연결할 장소 선택 (선택사항)</option>
+            ${placeOptions}
+          </select>
+          <button type="button" class="todo-add-btn" onclick="addScheduleTodo()">+ 할 일 및 장소 연결 저장</button>
+        </div>
+
+        <div>${todoListHtml}</div>
+      `;
+    }
+
+    (function initMobileSidebarResize() {
+      const sidebar = document.getElementById('sidebar');
+      const resizer = document.getElementById('sidebarResizer');
+      const mainWrap = document.querySelector('.main-wrap');
+      if (!sidebar || !resizer || !mainWrap) return;
+
+      let startY = 0;
+      let startHeight = 0;
+      let dragging = false;
+
+      const onStart = (clientY) => {
+        if (window.innerWidth > 768) return;
+        dragging = true;
+        startY = clientY;
+        startHeight = sidebar.getBoundingClientRect().height;
+        sidebar.classList.remove('collapsed');
+      };
+
+      const onMove = (clientY) => {
+        if (!dragging) return;
+        const deltaY = startY - clientY;
+        const maxH = Math.max(220, mainWrap.getBoundingClientRect().height * 0.72);
+        const nextH = Math.min(Math.max(startHeight + deltaY, 62), maxH);
+        sidebar.style.height = `${nextH}px`;
+        sidebar.classList.toggle('collapsed', nextH <= 84);
+        if (map) map.relayout();
+      };
+
+      const onEnd = () => {
+        if (!dragging) return;
+        dragging = false;
+        if (map) map.relayout();
+      };
+
+      resizer.addEventListener('mousedown', (e) => {
+        e.preventDefault();
+        onStart(e.clientY);
+      });
+      window.addEventListener('mousemove', (e) => onMove(e.clientY));
+      window.addEventListener('mouseup', onEnd);
+
+      resizer.addEventListener('touchstart', (e) => {
+        if (e.touches.length === 1) onStart(e.touches[0].clientY);
+      }, { passive: true });
+      window.addEventListener('touchmove', (e) => {
+        if (dragging && e.touches.length === 1) {
+          e.preventDefault();
+          onMove(e.touches[0].clientY);
+        }
+      }, { passive: false });
+      window.addEventListener('touchend', onEnd);
+    })();
+
+    function toggleBot(open) {
+      const win = document.getElementById('botWindow');
+      const launcher = document.getElementById('botLauncher');
+      if (open) {
+        closeDrawer();
+        win.classList.add('open');
+        launcher.style.display = 'none';
+        setTimeout(() => document.getElementById('botInput').focus(), 100);
+      } else {
+        win.classList.remove('open');
+        launcher.style.display = 'inline-flex';
+      }
+    }
+
+    async function showHowToInBot(placeId) {
+      const place = findAnyPlaceById(placeId);
+      if (!place) return;
+      const walkInfo = await getRealtimeWalkInfo(place);
+      appendBotMessage(
+        `[${place.name} · ${place.catLabel}]\n📍 ${place.address}\n${walkInfo.walkText}\n${appendHolidayNotice(place.docs)}\n\n${appendReservationTip(place.howTo || '')}`,
+        "bot",
+        [place]
+      );
+    }
+
+    function appendBotMessage(text, sender = "bot", recommendations = []) {
+      const box = document.getElementById('botMsgs');
+      const row = document.createElement('div');
+      row.className = `msg-row ${sender}`;
+
+      const bubble = document.createElement('div');
+      bubble.className = 'msg-bubble';
+      bubble.textContent = text;
+      row.appendChild(bubble);
+
+      recommendations.forEach(place => {
+        const card = document.createElement('div');
+        card.className = 'rec-card';
+        const placeUrl = place.kakaoUrl || `https://map.kakao.com/link/to/${encodeURIComponent(place.name)},${place.lat},${place.lng}`;
+        const folder = getFolderForPlace(place.id);
+        card.innerHTML = `
+          <div class="rec-card-top">
+            <div class="rec-name">${place.icon || '📍'} ${place.name} · <span style="color:#1e40af;">${place.catLabel}</span> ${place.isDynamic && !folder ? '<span class="live-badge">미저장</span>' : ''}</div>
+            <button type="button" class="rec-save-btn ${folder ? 'saved' : ''}" onclick="handleSaveButtonClick('${place.id}')">${folder ? `📁 ${folder.name} (해제)` : '⭐ 저장'}</button>
+          </div>
+          <div class="rec-meta">📍 ${place.distance} · ${place.address || ''}</div>
+          <div class="rec-actions">
+            <button type="button" class="rec-btn rec-go" onclick="selectPlace('${place.id}', true)">정보·위치</button>
+            <button type="button" class="rec-btn rec-how" onclick="showHowToInBot('${place.id}')">하는 법</button>
+            <a class="rec-btn rec-map" href="${placeUrl}" target="_blank" rel="noopener">지도 링크</a>
+          </div>
+        `;
+        row.appendChild(card);
+      });
+
+      box.appendChild(row);
+      box.scrollTop = box.scrollHeight;
+      return row;
+    }
+
+    function findPlacesLocal(query) {
+      const raw = (query || "").toLowerCase();
+      const q = raw.replace(/\s+/g, "");
+      const words = raw.split(/[\s,?.!~]+/).filter(w => w.length >= 2);
+      const pool = [...PLACES, ...discoveredUnregisteredPlaces];
+
+      const wantsPharmacy = q.includes("약국");
+      const wantsHospital = /병원|의원|안과|치과|의료|진료/.test(q) && !wantsPharmacy;
+
+      return pool.map(place => {
+        const nameLower = place.name.toLowerCase();
+        const isPostOffice = nameLower.includes("우체국") || nameLower.includes("우편취급국");
+        const isPharmacy = nameLower.includes("약국");
+        const isHospital = place.category === "health" && !isPharmacy;
+
+        if (wantsPharmacy && isPostOffice) {
+          return { place, score: 0 };
+        }
+
+        let score = 0;
+        const pName = nameLower.replace(/\s+/g, "");
+        const pCat = (place.catLabel || "").toLowerCase().replace(/\s+/g, "");
+
+        if (wantsPharmacy && isPharmacy) score += 20;
+        if (wantsHospital && isHospital) score += 14;
+
+        if (q.includes(pName) || pName.includes(q)) score += 12;
+        if (pCat && (q.includes(pCat) || pCat.includes(q))) score += 5;
+
+        (place.keywords || []).forEach(kw => {
+          const k = kw.toLowerCase();
+          if (wantsPharmacy && k === "우체국") return;
+          if (q.includes(k)) {
+            score += 6;
+          } else if (words.some(w => k.includes(w) || w.includes(k))) {
+            score += 3;
+          }
+        });
+
+        return { place, score };
+      })
+      .filter(item => item.score > 0)
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 3)
+      .map(item => item.place);
+    }
+
+    async function sendBotPrompt(text) {
+      const clean = text.trim();
+      if (!clean) return;
+      appendBotMessage(clean, "user");
+
+      const lower = clean.toLowerCase();
+
+      if (lower.includes("주의사항")) {
+        const targetPlace = selectedPlaceId ? findAnyPlaceById(selectedPlaceId) : null;
+        if (targetPlace && targetPlace.docs) {
+          appendBotMessage(
+            `⚠️ [${targetPlace.name}] 주의사항\n${appendHolidayNotice(targetPlace.docs)}\n⏰ 운영: ${targetPlace.hours}`,
+            "bot",
+            [targetPlace]
+          );
+        } else {
+          appendBotMessage(
+            `⚠️ 한남대 2km 이내 이용 주의사항\n1. 공공기관·행정복지센터·우체국 이용 시 신분증(등본·전입신고는 임대차계약서 원본)을 꼭 지참하세요.\n2. 도서관은 휴관일·대출 반납일을 확인하고, 의료기관은 진료과별 운영시간과 휴진일을 사전 확인하세요.\n3. 미등록 장소는 [⭐ 저장] 버튼을 눌러 폴더에 저장해야 지도에 핀이 고정됩니다.\n4. ${HOLIDAY_NOTICE}`,
+            "bot"
+          );
+        }
+        return;
+      }
+
+      if (lower.includes("이용 팁") || lower === "팁") {
+        const targetPlace = selectedPlaceId ? findAnyPlaceById(selectedPlaceId) : null;
+        if (targetPlace) {
+          const walkInfo = await getRealtimeWalkInfo(targetPlace);
+          appendBotMessage(
+            `💡 [${targetPlace.name}] 이용 팁\n${appendReservationTip(targetPlace.tip)}\n${walkInfo.walkText}\n\n📌 이용 방법:\n${appendReservationTip(targetPlace.howTo || '')}`,
+            "bot",
+            [targetPlace]
+          );
+        } else {
+          const samplePlaces = PLACES.filter(p => ["hnu-central-library", "ds-fitness-hnu", "hongdo-lib"].includes(p.id)).slice(0, 3);
+          appendBotMessage(
+            `💡 한남대 2km 이내 생활·학습 이용 팁\n1. 상단 필터 바의 저장 파일(폴더 색상 칩)을 좌·우로 드래그해 자주 가는 장소를 빠르게 열 수 있습니다.\n2. [일정 캘린더] 탭에서 날짜별 할 일과 장소를 연결하면 자동 저장됩니다.\n3. 원하는 장소명이나 '주변 병원', '주변 약국'을 입력하면 거리와 이용 팁을 바로 안내합니다.\n${RESERVATION_TIP}`,
+            "bot",
+            samplePlaces
+          );
+        }
+        return;
+      }
+
+      const isPharmacyQuery = lower.includes("약국");
+      const isHospitalQuery = /병원|의원|안과|치과|의료|진료/.test(lower) && !isPharmacyQuery;
+
+      let matches = findPlacesLocal(clean);
+      if (isPharmacyQuery) {
+        matches = matches.filter(m => m.name.includes("약국"));
+      } else if (isHospitalQuery) {
+        matches = matches.filter(m => m.category === "health" && !m.name.includes("약국"));
+      }
+
+      const cleanedQuery = clean
+        .replace(/(내 위치에서|한남대\s*근처|근처|주변|위치랑|도보\s*거리|알려줘|보여줘|어디야|어디에\s*있어요|이용\s*팁|주의사항)/g, "")
+        .trim() || clean;
+
+      const foundUnreg = await searchUnregisteredPlacesViaKakao(cleanedQuery, 4);
+      if (foundUnreg.length > 0) {
+        const merged = [...foundUnreg, ...matches];
+        const uniqueMap = new Map();
+        merged.forEach(item => {
+          if (!uniqueMap.has(item.id)) uniqueMap.set(item.id, item);
+        });
+        matches = Array.from(uniqueMap.values()).slice(0, 3);
+      }
+
+      if (matches.length === 0) {
+        appendBotMessage(
+          `"${clean}"에 해당하는 장소를 2km 반경 내에서 찾지 못했어요. '주변 병원', '주변 약국', '주의사항', '이용 팁' 또는 다른 장소명으로 다시 입력해 보세요!\n${HOLIDAY_NOTICE}`
+        );
+        return;
+      }
+
+      const top = matches[0];
+      const walkInfo = await getRealtimeWalkInfo(top);
+      const pinNote = top.isDynamic && !isPlaceSaved(top.id)
+        ? "\n💡 미저장 검색 장소입니다. [⭐ 저장] 버튼을 누르면 폴더에 저장되고 지도에 핀이 고정됩니다."
+        : "";
+      const listSummary = matches
+        .map((m, i) => `${i + 1}. ${m.name} (${m.distance} · ${m.address})`)
+        .join("\n");
+
+      appendBotMessage(
+        `📍 2km 이내 검색 결과\n${listSummary}\n\n🚶 대표 도보: ${walkInfo.walkText} (${walkInfo.sourceLabel})${pinNote}\n${RESERVATION_TIP}\n${HOLIDAY_NOTICE}`,
+        "bot",
+        matches
+      );
+    }
+
+    function initBotGreeting() {
+      const box = document.getElementById('botMsgs');
+      if (box.childElementCount > 0) return;
+      appendBotMessage(
+        `안녕하세요! 상단 버튼(1. 주의사항 · 2. 이용 팁 · 3. 주변 병원 · 4. 주변 약국)을 누르거나 키워드를 입력해 보세요. ${RESERVATION_TIP} ${HOLIDAY_NOTICE}`
+      );
+    }
+
+    document.getElementById('botForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const input = document.getElementById('botInput');
+      const val = input.value;
+      input.value = '';
+      sendBotPrompt(val);
+    });
 
     function updateFilterUI() {
       document.querySelectorAll('.chip[data-filter]').forEach(btn => {
@@ -654,6 +3454,9 @@
     document.getElementById('filterBar').addEventListener('click', e => {
       const btn = e.target.closest('.chip');
       if (!btn) return;
+
+      activeSavedFilePlaceId = null;
+      renderTopSavedFilesBar();
 
       if (btn.dataset.filter) {
         currentFilter = btn.dataset.filter;
@@ -670,16 +3473,37 @@
       btn.addEventListener('click', () => {
         document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
         btn.classList.add('active');
-        const isList = btn.dataset.tab === 'list';
-        document.getElementById('listPanel').style.display = isList ? 'block' : 'none';
-        document.getElementById('checklistPanel').style.display = isList ? 'none' : 'block';
+        activeTab = btn.dataset.tab;
+        document.getElementById('listPanel').style.display = activeTab === 'list' ? 'block' : 'none';
+        document.getElementById('calendarPanel').style.display = activeTab === 'calendar' ? 'block' : 'none';
+        document.getElementById('foldersPanel').style.display = activeTab === 'folders' ? 'block' : 'none';
+        if (activeTab === 'calendar') renderCalendarPanel();
+        if (activeTab === 'folders') renderFoldersPanel();
       });
     });
 
-    document.getElementById('searchInput').addEventListener('input', renderList);
+    document.getElementById('searchInput').addEventListener('input', () => {
+      renderList();
+      clearTimeout(searchDebounceTimer);
+      const q = document.getElementById('searchInput').value.trim();
+      if (q.length >= 2 && getFilteredPlaces().length === 0) {
+        searchDebounceTimer = setTimeout(async () => {
+          const found = await searchUnregisteredPlacesViaKakao(q, 5);
+          if (found.length > 0) {
+            selectPlace(found[0].id, false, false);
+          }
+        }, 350);
+      }
+    });
 
     document.addEventListener('keydown', e => {
-      if (document.activeElement.tagName === 'INPUT') {
+      if (e.key === 'Escape') {
+        if (document.getElementById('folderModalBackdrop')?.classList.contains('open')) {
+          closeFolderModal();
+          return;
+        }
+      }
+      if (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'SELECT') {
         if (e.key === 'Escape') document.activeElement.blur();
         return;
       }
@@ -687,9 +3511,10 @@
         e.preventDefault();
         document.getElementById('searchInput').focus();
       } else if (e.key === 'Escape') {
+        toggleBot(false);
         closeDrawer();
       } else if (['1', '2', '3', '4', '5'].includes(e.key)) {
-        const mapKeys = { '1': 'all', '2': 'admin', '3': 'lib', '4': 'health', '5': 'safety' };
+        const mapKeys = { '1': 'all', '2': 'food', '3': 'cafe', '4': 'fitness', '5': 'health' };
         currentFilter = mapKeys[e.key];
         currentScenario = null;
         updateFilterUI();
