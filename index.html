@@ -2,263 +2,324 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>한남대학교 근처 동네 주민 서비스</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>한남대학교 근처 동네 주민 서비스 (2km 이내)</title>
+  <script type="text/javascript" src="https://dapi.kakao.com/v2/maps/sdk.js?appkey=9f39fd18293c3c7850130c4ad25890f6&autoload=false"></script>
   <style>
-    :root {
-      --primary: #1e40af;
-      --primary-light: #eff6ff;
-      --accent: #059669;
-      --kakao: #fee500;
-      --bg: #f8fafc;
-      --card: #ffffff;
-      --text: #0f172a;
-      --muted: #64748b;
-      --border: #e2e8f0;
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Pretendard", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #f4f6f9;
+      color: #1e293b;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
     }
-
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Malgun Gothic', sans-serif; }
-    body { background: var(--bg); color: var(--text); height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
 
     header {
-      background: var(--card);
-      border-bottom: 1px solid var(--border);
-      padding: 10px 16px;
+      background: linear-gradient(135deg, #1e3a8a, #2563eb);
+      color: #fff;
+      padding: 12px 20px;
       display: flex;
-      flex-wrap: wrap;
-      align-items: center;
       justify-content: space-between;
-      gap: 10px;
-      z-index: 1000;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+      z-index: 20;
     }
-    .brand { display: flex; align-items: center; gap: 10px; }
-    .brand-badge {
-      background: var(--kakao);
-      color: #191919;
-      font-size: 12px;
-      font-weight: 800;
-      padding: 4px 8px;
-      border-radius: 6px;
-    }
-    .brand h1 { font-size: 16.5px; font-weight: 800; letter-spacing: -0.3px; }
-    .brand p { font-size: 11.5px; color: var(--muted); }
-
+    .header-title { font-size: 17px; font-weight: 700; }
+    .header-sub { font-size: 12px; opacity: 0.9; margin-top: 2px; }
     .header-right {
       display: flex;
       align-items: center;
       gap: 8px;
-      flex: 1;
-      justify-content: flex-end;
-      min-width: 240px;
+      flex-wrap: wrap;
     }
-    .search-box { position: relative; flex: 1; max-width: 340px; min-width: 170px; }
-    .search-box input {
-      width: 100%;
-      padding: 8px 30px 8px 12px;
-      border: 1.5px solid var(--border);
-      border-radius: 8px;
-      font-size: 13px;
-      outline: none;
-      transition: border-color 0.2s;
-    }
-    .search-box input:focus { border-color: var(--primary); }
-    .search-shortcut {
-      position: absolute; right: 9px; top: 50%; transform: translateY(-50%);
-      font-size: 11px; color: var(--muted); background: #f1f5f9;
-      padding: 1px 5px; border-radius: 4px; border: 1px solid var(--border);
-    }
-
-    .filter-bar {
-      background: var(--card);
-      border-bottom: 1px solid var(--border);
-      padding: 8px 16px;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      overflow-x: auto;
-      white-space: nowrap;
-      z-index: 999;
-      cursor: grab;
-      user-select: none;
-      -webkit-overflow-scrolling: touch;
-    }
-    .filter-bar.dragging { cursor: grabbing; }
-    .filter-bar::-webkit-scrollbar { display: none; }
-
-    .chip {
-      padding: 6px 12px;
+    .loc-btn {
+      border: 1px solid rgba(255, 255, 255, 0.45);
+      background: rgba(255, 255, 255, 0.16);
+      color: #fff;
       border-radius: 999px;
-      border: 1px solid var(--border);
-      background: #fff;
-      font-size: 12.5px;
+      padding: 6px 12px;
+      font-size: 12px;
       font-weight: 600;
       cursor: pointer;
-      color: var(--text);
-      transition: all 0.15s;
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      flex-shrink: 0;
+      transition: all 0.15s ease;
     }
-    .chip:hover { background: #f1f5f9; }
-    .chip.active { background: var(--primary); color: #fff; border-color: var(--primary); }
-    .chip.scenario { border-style: dashed; border-color: #93c5fd; background: #eff6ff; color: #1d4ed8; }
-    .chip.scenario.active { background: #1d4ed8; color: #fff; border-style: solid; }
+    .loc-btn:hover { background: rgba(255, 255, 255, 0.28); }
+    .loc-btn.active-loc { background: #10b981; border-color: #10b981; color: #fff; }
+    .loc-status { font-size: 11.5px; opacity: 0.92; }
 
-    .saved-file-chip {
-      padding: 5px 11px;
-      border-radius: 999px;
-      border: 2px solid rgba(255, 255, 255, 0.85);
-      color: #fff;
-      font-size: 12px;
+    .top-saved-bar {
+      background: #ffffff;
+      border-bottom: 1px solid #e2e8f0;
+      padding: 6px 16px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      white-space: nowrap;
+      min-height: 36px;
+      z-index: 19;
+    }
+    .top-saved-label {
+      font-size: 11.5px;
       font-weight: 700;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.14);
+      color: #1e3a8a;
+      margin-right: 4px;
       flex-shrink: 0;
-      transition: transform 0.12s, box-shadow 0.12s;
     }
-    .saved-file-chip:hover {
-      transform: translateY(-1px);
-      box-shadow: 0 4px 10px rgba(15, 23, 42, 0.22);
+    .saved-file-chip {
+      border: 1px solid #cbd5e1;
+      background: #f8fafc;
+      color: #1e293b;
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: all 0.14s ease;
     }
-    .saved-file-chip.active {
-      outline: 2px solid #0f172a;
-      outline-offset: 1px;
-    }
+    .saved-file-chip:hover { background: #eff6ff; border-color: #93c5fd; }
+    .saved-file-chip.active { background: #1e3a8a; color: #fff; border-color: #1e3a8a; }
 
-    .main-wrap { display: flex; flex: 1; overflow: hidden; position: relative; }
+    .main-wrap {
+      flex: 1;
+      display: flex;
+      overflow: hidden;
+      position: relative;
+    }
 
     .sidebar {
-      width: 395px;
-      background: var(--card);
-      border-right: 1px solid var(--border);
+      width: 400px;
+      max-width: 100%;
+      background: #fff;
+      border-right: 1px solid #e2e8f0;
       display: flex;
       flex-direction: column;
-      overflow: hidden;
-      z-index: 900;
-      transition: width 0.2s ease, min-width 0.2s ease;
+      z-index: 10;
+      transition: width 0.2s ease, min-width 0.2s ease, opacity 0.2s ease;
     }
     .sidebar.desktop-hidden {
-      width: 0 !important;
-      min-width: 0 !important;
+      width: 0;
+      min-width: 0;
+      opacity: 0;
+      overflow: hidden;
       border-right: none;
+      pointer-events: none;
     }
-    .sidebar-resizer { display: none; }
-    .tabs { display: flex; border-bottom: 1px solid var(--border); flex-shrink: 0; }
+
+    .sidebar-resizer {
+      display: none;
+      height: 18px;
+      background: #f8fafc;
+      border-top: 1px solid #e2e8f0;
+      border-bottom: 1px solid #e2e8f0;
+      align-items: center;
+      justify-content: center;
+      cursor: ns-resize;
+      touch-action: none;
+      user-select: none;
+      flex-shrink: 0;
+    }
+    .sidebar-resizer::before {
+      content: "";
+      width: 38px;
+      height: 4px;
+      border-radius: 999px;
+      background: #cbd5e1;
+    }
+
+    .search-box {
+      padding: 12px 14px 8px;
+      border-bottom: 1px solid #f1f5f9;
+    }
+    .search-input {
+      width: 100%;
+      padding: 9px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 13.5px;
+      outline: none;
+    }
+    .search-input:focus { border-color: #2563eb; }
+
+    .filter-bar {
+      padding: 8px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      border-bottom: 1px solid #e2e8f0;
+      background: #f8fafc;
+    }
+    .chip {
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      color: #334155;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .chip:hover { border-color: #2563eb; color: #2563eb; }
+    .chip.active {
+      background: #2563eb;
+      color: #fff;
+      border-color: #2563eb;
+      font-weight: 600;
+    }
+
+    .tab-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      border-bottom: 1px solid #e2e8f0;
+      background: #fff;
+    }
     .tab-btn {
-      flex: 1; padding: 10px 6px; font-size: 12.5px; font-weight: 700;
-      background: none; border: none; cursor: pointer; color: var(--muted);
+      padding: 9px 4px;
+      border: none;
+      background: transparent;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #64748b;
+      cursor: pointer;
       border-bottom: 2px solid transparent;
     }
-    .tab-btn.active { color: var(--primary); border-bottom-color: var(--primary); }
+    .tab-btn.active {
+      color: #1e3a8a;
+      border-bottom-color: #2563eb;
+      background: #eff6ff;
+    }
 
-    .panel-content { flex: 1; overflow-y: auto; padding: 12px; }
+    .list-panel {
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px 14px 18px;
+    }
 
     .place-card {
-      border: 1px solid var(--border);
+      border: 1px solid #e2e8f0;
       border-radius: 10px;
       padding: 12px;
       margin-bottom: 10px;
-      cursor: pointer;
-      transition: all 0.15s;
       background: #fff;
+      cursor: pointer;
+      transition: all 0.15s ease;
     }
-    .place-card:hover, .place-card.selected {
-      border-color: var(--primary);
-      box-shadow: 0 4px 12px rgba(30, 64, 175, 0.08);
+    .place-card:hover {
+      border-color: #93c5fd;
+      box-shadow: 0 3px 10px rgba(37, 99, 235, 0.08);
     }
-    .place-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 6px; margin-bottom: 4px; flex-wrap: wrap; }
+    .place-card.selected {
+      border-color: #2563eb;
+      background: #eff6ff;
+    }
+    .place-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 6px;
+    }
     .cat-tag {
-      font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 5px; color: #fff;
-    }
-    .live-badge {
-      font-size: 10.5px; font-weight: 700; padding: 2px 6px; border-radius: 5px;
-      background: #fef3c7; color: #92400e; border: 1px solid #fcd34d;
-    }
-    .saved-folder-badge {
-      font-size: 10.5px; font-weight: 700; padding: 2px 7px; border-radius: 5px;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 6px;
       color: #fff;
     }
-    .dist-badge { font-size: 11.5px; font-weight: 700; color: var(--primary); background: var(--primary-light); padding: 2px 7px; border-radius: 5px; }
-    .place-name { font-size: 15px; font-weight: 700; margin: 4px 0; }
-    .place-addr { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
-    .place-tip {
-      font-size: 12.5px; line-height: 1.45; background: #f8fafc;
-      padding: 8px 10px; border-radius: 6px; border-left: 3px solid var(--primary);
-      white-space: pre-line;
+    .saved-folder-badge {
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      color: #fff;
     }
+    .dist-badge {
+      font-size: 11.5px;
+      color: #475569;
+      font-weight: 600;
+      text-align: right;
+    }
+    .place-name { font-size: 15px; font-weight: 700; margin-bottom: 4px; }
+    .place-addr { font-size: 12px; color: #64748b; margin-bottom: 6px; }
+    .place-tip { font-size: 12.5px; color: #334155; line-height: 1.45; }
 
+    #calendarPanel, #foldersPanel {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px 14px 18px;
+      display: none;
+    }
     .cal-box {
-      border: 1px solid var(--border);
-      border-radius: 12px;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
       padding: 10px;
       background: #fff;
       margin-bottom: 12px;
     }
     .cal-header {
       display: flex;
-      align-items: center;
       justify-content: space-between;
+      align-items: center;
       margin-bottom: 8px;
     }
-    .cal-title { font-size: 14px; font-weight: 800; color: var(--text); }
+    .cal-title { font-size: 14px; font-weight: 700; color: #1e293b; }
     .cal-nav-btn {
-      background: #f1f5f9;
-      border: 1px solid var(--border);
+      border: 1px solid #cbd5e1;
+      background: #f8fafc;
       border-radius: 6px;
-      padding: 4px 9px;
+      padding: 4px 8px;
       font-size: 12px;
-      font-weight: 700;
       cursor: pointer;
+      font-weight: 600;
     }
-    .cal-nav-btn:hover { background: #e2e8f0; }
     .cal-grid {
       display: grid;
       grid-template-columns: repeat(7, 1fr);
-      gap: 3px;
+      gap: 4px;
       text-align: center;
     }
     .cal-dow {
       font-size: 11px;
       font-weight: 700;
-      color: var(--muted);
+      color: #64748b;
       padding: 4px 0;
     }
-    .cal-dow:first-child { color: #dc2626; }
-    .cal-dow:last-child { color: #2563eb; }
     .cal-day {
-      position: relative;
-      height: 34px;
-      border-radius: 8px;
       border: 1px solid transparent;
-      background: #fff;
+      border-radius: 8px;
+      padding: 6px 2px;
       font-size: 12px;
-      font-weight: 600;
       cursor: pointer;
+      background: #f8fafc;
+      position: relative;
+      min-height: 34px;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
     }
-    .cal-day:hover { background: #f1f5f9; }
-    .cal-day.empty { cursor: default; background: transparent; }
-    .cal-day.today { border-color: #93c5fd; color: var(--primary); font-weight: 800; }
-    .cal-day.selected { background: var(--primary); color: #fff; font-weight: 800; }
+    .cal-day.empty { background: transparent; cursor: default; }
+    .cal-day.today { border-color: #2563eb; font-weight: 700; }
+    .cal-day.selected { background: #2563eb; color: #fff; font-weight: 700; }
     .cal-dot {
       width: 5px;
       height: 5px;
       border-radius: 50%;
-      background: #059669;
+      background: #e11d48;
       margin-top: 2px;
     }
     .cal-day.selected .cal-dot { background: #fde047; }
 
     .todo-form {
-      border: 1px solid var(--border);
-      border-radius: 12px;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
       padding: 10px;
       background: #f8fafc;
       margin-bottom: 12px;
@@ -266,85 +327,69 @@
       flex-direction: column;
       gap: 7px;
     }
-    .todo-date-label {
-      font-size: 12px;
-      font-weight: 800;
-      color: var(--primary);
-    }
+    .todo-date-label { font-size: 12.5px; font-weight: 700; color: #1e3a8a; }
     .todo-form input, .todo-form select {
       width: 100%;
-      padding: 8px 10px;
-      border: 1px solid var(--border);
-      border-radius: 8px;
+      padding: 7px 9px;
+      border: 1px solid #cbd5e1;
+      border-radius: 7px;
       font-size: 12.5px;
       background: #fff;
-      outline: none;
     }
-    .todo-form input:focus, .todo-form select:focus { border-color: var(--primary); }
     .todo-add-btn {
-      padding: 8px 10px;
-      border-radius: 8px;
-      border: none;
-      background: var(--primary);
+      background: #2563eb;
       color: #fff;
+      border: none;
+      border-radius: 7px;
+      padding: 8px;
       font-size: 12.5px;
       font-weight: 700;
       cursor: pointer;
     }
-    .todo-add-btn:hover { background: #1d4ed8; }
-
     .todo-item {
+      border: 1px solid #e2e8f0;
+      border-radius: 9px;
+      padding: 9px 10px;
+      background: #fff;
+      margin-bottom: 8px;
       display: flex;
       align-items: flex-start;
       gap: 8px;
-      padding: 10px;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      background: #fff;
-      margin-bottom: 8px;
-    }
-    .todo-item input[type="checkbox"] {
-      margin-top: 3px;
-      width: 16px;
-      height: 16px;
-      accent-color: var(--accent);
-      cursor: pointer;
     }
     .todo-body { flex: 1; min-width: 0; }
-    .todo-title { font-size: 13px; font-weight: 700; word-break: keep-all; }
-    .todo-title.done { text-decoration: line-through; color: var(--muted); }
+    .todo-title { font-size: 13px; font-weight: 600; color: #1e293b; word-break: break-word; }
+    .todo-title.done { text-decoration: line-through; color: #94a3b8; }
     .todo-place-row {
       margin-top: 5px;
       display: flex;
       align-items: center;
+      justify-content: space-between;
       gap: 6px;
       flex-wrap: wrap;
     }
     .todo-place-badge {
       font-size: 11px;
-      font-weight: 700;
-      color: var(--primary);
-      background: var(--primary-light);
-      padding: 3px 7px;
+      background: #eff6ff;
+      color: #1d4ed8;
+      border: 1px solid #bfdbfe;
       border-radius: 6px;
-      border: none;
+      padding: 2px 7px;
       cursor: pointer;
+      font-weight: 600;
     }
-    .todo-place-badge:hover { background: #dbeafe; }
     .todo-del-btn {
-      background: #fee2e2;
-      color: #b91c1c;
       border: none;
-      border-radius: 6px;
-      padding: 3px 7px;
-      font-size: 11px;
-      font-weight: 700;
+      background: transparent;
+      color: #94a3b8;
+      font-size: 11.5px;
       cursor: pointer;
+      font-weight: 600;
     }
+    .todo-del-btn:hover { color: #dc2626; }
 
     .folder-create-box {
-      border: 1px solid var(--border);
-      border-radius: 12px;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
       padding: 10px;
       background: #f8fafc;
       margin-bottom: 12px;
@@ -352,186 +397,112 @@
       flex-direction: column;
       gap: 8px;
     }
-    .folder-create-title { font-size: 12.5px; font-weight: 800; color: var(--text); }
-    .folder-input-row { display: flex; gap: 6px; align-items: center; }
-    .folder-input-row input[type="text"] {
+    .folder-create-row {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+    .folder-create-row input[type="text"] {
       flex: 1;
-      padding: 8px 10px;
-      border: 1px solid var(--border);
-      border-radius: 8px;
+      padding: 7px 9px;
+      border: 1px solid #cbd5e1;
+      border-radius: 7px;
       font-size: 12.5px;
       background: #fff;
     }
-    .color-palette { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
-    .color-dot-btn {
-      width: 22px;
-      height: 22px;
-      border-radius: 50%;
-      border: 2px solid #fff;
-      box-shadow: 0 0 0 1px #cbd5e1;
+    .folder-create-row button {
+      background: #1e3a8a;
+      color: #fff;
+      border: none;
+      border-radius: 7px;
+      padding: 7px 12px;
+      font-size: 12px;
+      font-weight: 700;
       cursor: pointer;
     }
-    .color-dot-btn.selected { box-shadow: 0 0 0 2.5px #0f172a; transform: scale(1.08); }
     .folder-card {
-      border: 1px solid var(--border);
+      border: 1px solid #e2e8f0;
       border-radius: 10px;
       padding: 10px;
       background: #fff;
       margin-bottom: 10px;
     }
-    .folder-head {
+    .folder-card-top {
       display: flex;
-      align-items: center;
       justify-content: space-between;
+      align-items: center;
       gap: 6px;
       margin-bottom: 8px;
+      flex-wrap: wrap;
     }
-    .folder-name-wrap { display: flex; align-items: center; gap: 7px; font-size: 13.5px; font-weight: 800; }
-    .folder-swatch { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+    .folder-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13.5px;
+      font-weight: 700;
+    }
+    .folder-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .folder-actions { display: flex; gap: 4px; }
+    .folder-mini-btn {
+      border: 1px solid #cbd5e1;
+      background: #f8fafc;
+      color: #334155;
+      border-radius: 6px;
+      padding: 3px 7px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .folder-mini-btn.danger:hover { color: #dc2626; border-color: #fca5a5; }
     .folder-place-chip {
       display: inline-flex;
       align-items: center;
-      gap: 5px;
-      color: #fff;
-      border: 1px solid rgba(255,255,255,0.65);
-      border-radius: 999px;
-      padding: 4px 9px;
+      gap: 4px;
+      border: 1px solid #e2e8f0;
+      background: #f8fafc;
+      border-radius: 7px;
+      padding: 4px 8px;
       font-size: 11.5px;
-      font-weight: 700;
+      font-weight: 600;
       margin: 0 5px 5px 0;
       cursor: pointer;
     }
-    .folder-remove-x {
-      background: rgba(15, 23, 42, 0.25);
-      border: none;
-      color: #fff;
-      border-radius: 50%;
-      width: 16px;
-      height: 16px;
-      font-weight: 800;
-      font-size: 10px;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-    }
+    .folder-place-chip:hover { border-color: #2563eb; background: #eff6ff; }
 
-    .folder-modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(15, 23, 42, 0.48);
-      z-index: 2000;
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
+    .map-area {
+      flex: 1;
+      position: relative;
+      background: #e5e7eb;
     }
-    .folder-modal-backdrop.open { display: flex; }
-    .folder-modal {
-      width: 100%;
-      max-width: 360px;
-      background: #fff;
-      border-radius: 14px;
-      border: 1px solid var(--border);
-      box-shadow: 0 18px 40px rgba(15, 23, 42, 0.28);
-      padding: 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-    .folder-modal-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
-    .folder-modal-title { font-size: 15px; font-weight: 800; }
-    .folder-modal-sub { font-size: 12px; color: var(--muted); line-height: 1.45; }
-    .folder-pick-list {
-      display: flex;
-      flex-direction: column;
-      gap: 7px;
-      max-height: 240px;
-      overflow-y: auto;
-    }
-    .folder-pick-btn {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 10px 12px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: #f8fafc;
-      cursor: pointer;
-      font-size: 13px;
-      font-weight: 700;
-      color: var(--text);
-      text-align: left;
-    }
-    .folder-pick-btn:hover {
-      border-color: var(--primary);
-      background: var(--primary-light);
-    }
-    .folder-pick-left { display: flex; align-items: center; gap: 8px; }
-    .folder-pick-count { font-size: 11px; color: var(--muted); font-weight: 700; }
-    .danger-confirm-btn {
-      padding: 8px 12px;
-      border-radius: 8px;
-      border: none;
-      background: #dc2626;
-      color: #fff;
-      font-size: 12.5px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .danger-confirm-btn:hover { background: #b91c1c; }
+    #map { width: 100%; height: 100%; }
 
-    #map { flex: 1; height: 100%; position: relative; }
-
-    .sidebar-toggle-fab {
+    .map-top-controls {
       position: absolute;
       top: 14px;
       left: 14px;
-      z-index: 520;
+      z-index: 12;
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .map-ctrl-btn {
       background: #fff;
-      border: 1px solid var(--border);
+      color: #1e293b;
+      border: 1px solid #cbd5e1;
       border-radius: 8px;
-      padding: 8px 12px;
+      padding: 7px 11px;
       font-size: 12px;
       font-weight: 700;
       cursor: pointer;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.12);
-      color: var(--text);
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.12);
     }
-    .sidebar-toggle-fab:hover { background: #f8fafc; }
-
-    .map-controls {
-      position: absolute; top: 14px; right: 14px; z-index: 500;
-      display: flex; flex-direction: column; gap: 6px; align-items: flex-end;
-    }
-    .map-fab {
-      background: #fff; border: 1px solid var(--border); border-radius: 8px;
-      padding: 8px 12px; font-size: 12px; font-weight: 700; cursor: pointer;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.12);
-      color: var(--text);
-    }
-    .map-fab:hover { background: #f8fafc; }
-    .map-fab.active-loc { background: #ecfdf5; border-color: #10b981; color: #047857; }
-
-    .my-loc-pin {
-      padding: 5px 10px;
-      border-radius: 999px;
-      background: #0f172a;
-      color: #38bdf8;
-      font-size: 12px;
-      font-weight: 800;
-      border: 2px solid #38bdf8;
-      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.35);
-      white-space: nowrap;
-    }
+    .map-ctrl-btn:hover { background: #f8fafc; border-color: #93c5fd; }
 
     .kakao-pin {
       padding: 5px 10px;
@@ -539,1032 +510,708 @@
       color: #fff;
       font-size: 12px;
       font-weight: 700;
-      border: 2px solid #fff;
-      box-shadow: 0 3px 10px rgba(0,0,0,0.25);
-      cursor: pointer;
       white-space: nowrap;
-      transform: translateY(0);
-      transform-origin: center bottom;
-      transition: transform 0.15s;
-      user-select: none;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.24);
+      border: 2px solid #fff;
+      cursor: pointer;
+      transform: translate(-50%, -100%);
+      transition: transform 0.15s ease;
     }
     .kakao-pin:hover, .kakao-pin.active {
-      transform: translateY(0) scale(1.06);
-      outline: 2px solid #0f172a;
+      transform: translate(-50%, -108%) scale(1.08);
       z-index: 30;
+    }
+    .my-loc-pin {
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: #0f172a;
+      color: #fff;
+      font-size: 11.5px;
+      font-weight: 700;
+      border: 2px solid #38bdf8;
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.35);
+      transform: translate(-50%, -100%);
+      white-space: nowrap;
     }
 
     .detail-drawer {
       position: absolute;
-      bottom: 84px;
-      right: 20px;
-      width: 380px;
-      max-width: calc(100% - 40px);
+      top: 14px;
+      right: 14px;
+      width: 350px;
+      max-width: calc(100% - 28px);
+      max-height: calc(100% - 28px);
+      overflow-y: auto;
       background: #fff;
-      border-radius: 14px;
-      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.2);
-      border: 1px solid var(--border);
+      border-radius: 12px;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.18);
       padding: 16px;
-      z-index: 950;
+      z-index: 15;
       display: none;
+      border: 1px solid #e2e8f0;
     }
-    .detail-drawer.open { display: block; animation: slideUp 0.2s ease-out; }
-    @keyframes slideUp { from { transform: translateY(15px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
-
-    .drawer-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 8px; }
-    .drawer-top-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
-    .save-place-btn {
-      background: #eff6ff;
-      color: #1e40af;
-      border: 1px solid #93c5fd;
+    .detail-drawer.open { display: block; }
+    .drawer-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+    .drawer-actions-right { display: flex; align-items: center; gap: 6px; }
+    .save-btn {
+      border: 1px solid #cbd5e1;
+      background: #f8fafc;
+      color: #1e293b;
       border-radius: 8px;
-      padding: 5px 9px;
+      padding: 4px 9px;
       font-size: 11.5px;
-      font-weight: 800;
+      font-weight: 700;
       cursor: pointer;
     }
-    .save-place-btn:hover { background: #dbeafe; }
-    .save-place-btn.saved {
-      background: #ecfdf5;
-      color: #047857;
-      border-color: #6ee7b7;
+    .save-btn.saved {
+      background: #1e3a8a;
+      color: #fff;
+      border-color: #1e3a8a;
     }
-    .save-place-btn.saved:hover {
-      background: #fee2e2;
-      color: #b91c1c;
-      border-color: #fca5a5;
+    .close-btn {
+      border: none;
+      background: #f1f5f9;
+      color: #334155;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      font-size: 15px;
+      cursor: pointer;
+      font-weight: 700;
     }
-    .close-btn { background: #f1f5f9; border: none; width: 28px; height: 28px; border-radius: 50%; cursor: pointer; font-weight: 700; }
-    .info-row { font-size: 12.5px; margin-bottom: 5px; color: #334155; }
-    .info-row strong { color: var(--text); }
-    .route-box {
-      margin-top: 8px; padding: 9px 11px; background: #f0f9ff;
-      border: 1px solid #bae6fd; border-radius: 8px; font-size: 12px; color: #0c4a6e;
-      line-height: 1.5; white-space: pre-line;
-    }
-    .checklist-box {
-      margin-top: 8px; padding: 8px 10px; background: #fffbeb;
-      border: 1px solid #fde68a; border-radius: 8px; font-size: 12px; color: #92400e;
+    .detail-title { font-size: 18px; font-weight: 700; margin-bottom: 6px; }
+    .detail-meta { font-size: 12.5px; color: #475569; margin-bottom: 6px; line-height: 1.45; }
+    .detail-box {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 10px;
+      margin-top: 10px;
+      font-size: 12.5px;
+      line-height: 1.5;
       white-space: pre-line;
     }
-    .action-btns { display: flex; gap: 6px; margin-top: 12px; }
-    .btn-nav {
-      flex: 1; text-align: center; padding: 9px 6px; border-radius: 8px;
-      font-size: 12px; font-weight: 700; text-decoration: none;
+    .drawer-links {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+      flex-wrap: wrap;
     }
-    .btn-kakao { background: #fee500; color: #191919; }
-    .btn-kakao-share { background: #fef08a; color: #191919; border: 1px solid #eab308; }
-    .btn-naver { background: #03c75a; color: #fff; }
+    .ext-link {
+      flex: 1;
+      min-width: 90px;
+      text-align: center;
+      text-decoration: none;
+      background: #2563eb;
+      color: #fff;
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .ext-link.secondary { background: #0f172a; }
 
     .bot-launcher {
       position: fixed;
-      right: 20px;
-      bottom: 20px;
-      z-index: 1200;
+      right: 18px;
+      bottom: 18px;
+      z-index: 40;
+      border: none;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #1d4ed8, #2563eb);
+      color: #fff;
+      padding: 9px 16px 9px 10px;
+      font-size: 13.5px;
+      font-weight: 700;
+      box-shadow: 0 8px 22px rgba(37, 99, 235, 0.35);
+      cursor: pointer;
       display: inline-flex;
       align-items: center;
-      gap: 7px;
-      padding: 11px 15px;
-      border-radius: 999px;
-      border: none;
-      background: var(--primary);
-      color: #fff;
-      font-size: 13px;
-      font-weight: 700;
-      cursor: pointer;
-      box-shadow: 0 8px 20px rgba(30, 64, 175, 0.32);
-      transition: transform 0.15s, background 0.15s;
+      gap: 8px;
+      transition: transform 0.15s ease;
     }
-    .bot-launcher:hover { transform: translateY(-2px); background: #1d4ed8; }
+    .bot-launcher:hover { transform: translateY(-2px); }
+
+    .bot-avatar-badge {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: #eff6ff;
+      border: 1.5px solid rgba(255, 255, 255, 0.85);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      overflow: hidden;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.16);
+    }
 
     .bot-window {
       position: fixed;
-      right: 20px;
-      bottom: 20px;
-      width: 360px;
+      right: 18px;
+      bottom: 18px;
+      width: 390px;
       max-width: calc(100vw - 24px);
-      height: 495px;
-      max-height: calc(100dvh - 90px);
-      background: var(--card);
-      border: 1px solid var(--border);
+      height: 560px;
+      max-height: calc(100vh - 84px);
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
       border-radius: 16px;
-      box-shadow: 0 14px 32px rgba(15, 23, 42, 0.24);
-      z-index: 1250;
+      box-shadow: 0 14px 34px rgba(15, 23, 42, 0.24);
+      z-index: 45;
       display: none;
       flex-direction: column;
       overflow: hidden;
     }
-    .bot-window.open { display: flex; animation: slideUp 0.18s ease-out; }
+    .bot-window.open { display: flex; }
 
-    .bot-head {
-      background: var(--primary);
+    .bot-header {
+      background: linear-gradient(135deg, #0f172a, #1e3a8a);
       color: #fff;
       padding: 11px 14px;
       display: flex;
-      align-items: center;
       justify-content: space-between;
+      align-items: center;
       gap: 8px;
     }
-    .bot-head-title { font-size: 13.5px; font-weight: 800; display: flex; align-items: center; gap: 6px; }
-    .bot-head-sub { font-size: 11px; opacity: 0.88; margin-top: 2px; }
-    .bot-close {
-      background: rgba(255,255,255,0.18);
-      color: #fff;
-      border: none;
-      width: 26px;
-      height: 26px;
-      border-radius: 50%;
-      cursor: pointer;
-      font-weight: 700;
-    }
-
-    .bot-quick {
-      padding: 8px 10px;
-      background: #f8fafc;
-      border-bottom: 1px solid var(--border);
+    .bot-header-left {
       display: flex;
-      gap: 6px;
-      overflow-x: auto;
-      white-space: nowrap;
-      cursor: grab;
-      user-select: none;
-    }
-    .bot-quick.dragging { cursor: grabbing; }
-    .bot-quick::-webkit-scrollbar { display: none; }
-    .bot-qbtn {
-      font-size: 11px;
+      align-items: center;
+      gap: 7px;
+      font-size: 13.5px;
       font-weight: 700;
-      padding: 4px 9px;
-      border-radius: 999px;
-      border: 1px solid #bfdbfe;
-      background: #eff6ff;
-      color: #1d4ed8;
-      cursor: pointer;
-      flex-shrink: 0;
     }
-    .bot-qbtn:hover { background: #dbeafe; }
+    .bot-pill {
+      font-size: 10px;
+      background: rgba(255, 255, 255, 0.18);
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+    .bot-header-btns { display: flex; gap: 5px; }
+    .bot-hdr-btn {
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      background: rgba(255, 255, 255, 0.12);
+      color: #fff;
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .bot-hdr-btn:hover { background: rgba(255, 255, 255, 0.24); }
 
     .bot-msgs {
       flex: 1;
       overflow-y: auto;
-      padding: 11px;
+      padding: 14px 12px;
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 12px;
       background: #f8fafc;
     }
+
+    .bot-welcome {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 14px 12px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+    .bot-hero-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+    .bot-hero-robot {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      padding: 4px;
+    }
+    .bot-hero-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: #0f172a;
+      line-height: 1.3;
+    }
+    .bot-hero-sub {
+      font-size: 12px;
+      color: #475569;
+      line-height: 1.45;
+      margin-bottom: 12px;
+    }
+    .bot-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+    .bot-prompt-card {
+      text-align: left;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 9px 10px;
+      cursor: pointer;
+      transition: all 0.14s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .bot-prompt-card:hover {
+      background: #eff6ff;
+      border-color: #93c5fd;
+      transform: translateY(-1px);
+    }
+    .bot-card-tag {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #1d4ed8;
+    }
+    .bot-card-text {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #1e293b;
+      line-height: 1.35;
+    }
+
     .msg-row { display: flex; flex-direction: column; max-width: 92%; }
     .msg-row.user { align-self: flex-end; }
-    .msg-row.bot { align-self: flex-start; }
+    .msg-row.bot { align-self: flex-start; max-width: 95%; }
+
+    .bot-turn-wrap {
+      display: flex;
+      align-items: flex-start;
+      gap: 7px;
+    }
+    .bot-turn-body {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 0;
+      flex: 1;
+    }
+
     .msg-bubble {
-      padding: 8px 11px;
+      padding: 9px 12px;
       border-radius: 12px;
       font-size: 12.5px;
       line-height: 1.5;
-      word-break: keep-all;
       white-space: pre-line;
+      word-break: break-word;
     }
     .msg-row.user .msg-bubble {
-      background: var(--primary);
+      background: #2563eb;
       color: #fff;
       border-bottom-right-radius: 3px;
     }
     .msg-row.bot .msg-bubble {
       background: #fff;
-      color: var(--text);
-      border: 1px solid var(--border);
+      color: #1e293b;
+      border: 1px solid #e2e8f0;
       border-bottom-left-radius: 3px;
     }
 
+    .typing-dots {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 10px 12px;
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      border-bottom-left-radius: 3px;
+    }
+    .typing-dots span {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #64748b;
+      animation: botBounce 1.1s infinite ease-in-out;
+    }
+    .typing-dots span:nth-child(2) { animation-delay: 0.15s; }
+    .typing-dots span:nth-child(3) { animation-delay: 0.3s; }
+    @keyframes botBounce {
+      0%, 80%, 100% { transform: translateY(0); opacity: 0.45; }
+      40% { transform: translateY(-4px); opacity: 1; }
+    }
+
     .rec-card {
-      margin-top: 6px;
       background: #fff;
       border: 1px solid #cbd5e1;
       border-radius: 10px;
-      padding: 9px 10px;
+      padding: 8px 10px;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
     }
     .rec-card-top {
       display: flex;
       justify-content: space-between;
-      align-items: flex-start;
+      align-items: center;
       gap: 6px;
     }
-    .rec-name { font-size: 12.5px; font-weight: 800; color: var(--text); }
+    .rec-name { font-size: 12.5px; font-weight: 700; color: #0f172a; }
     .rec-save-btn {
-      padding: 3px 7px;
+      border: 1px solid #cbd5e1;
+      background: #f8fafc;
+      color: #1e293b;
       border-radius: 6px;
-      border: 1px solid #93c5fd;
-      background: #eff6ff;
-      color: #1e40af;
+      padding: 2px 7px;
       font-size: 10.5px;
-      font-weight: 800;
+      font-weight: 700;
       cursor: pointer;
-      white-space: nowrap;
+      flex-shrink: 0;
     }
     .rec-save-btn.saved {
-      background: #ecfdf5;
-      color: #047857;
-      border-color: #6ee7b7;
+      background: #1e3a8a;
+      color: #fff;
+      border-color: #1e3a8a;
     }
-    .rec-save-btn.saved:hover {
-      background: #fee2e2;
-      color: #b91c1c;
-      border-color: #fca5a5;
+    .live-badge {
+      font-size: 10px;
+      background: #fef3c7;
+      color: #92400e;
+      border: 1px solid #fcd34d;
+      border-radius: 999px;
+      padding: 1px 6px;
+      font-weight: 700;
+      margin-left: 4px;
     }
-    .rec-meta { font-size: 11px; color: var(--muted); margin: 3px 0 6px; }
-    .rec-actions { display: flex; gap: 5px; }
+    .rec-meta { font-size: 11px; color: #475569; margin-top: 2px; }
+    .rec-actions { display: flex; gap: 6px; margin-top: 7px; }
     .rec-btn {
       flex: 1;
-      padding: 5px 6px;
-      border-radius: 6px;
       border: none;
-      font-size: 10.5px;
+      border-radius: 6px;
+      padding: 5px 7px;
+      font-size: 11px;
       font-weight: 700;
       cursor: pointer;
       text-decoration: none;
       text-align: center;
     }
-    .rec-go { background: var(--primary-light); color: var(--primary); }
-    .rec-how { background: #ecfdf5; color: #047857; }
-    .rec-map { background: var(--kakao); color: #191919; }
+    .rec-go { background: #2563eb; color: #fff; }
+    .rec-how { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+    .rec-map { background: #0f172a; color: #fff; }
 
     .bot-form {
       display: flex;
       gap: 6px;
       padding: 8px 10px;
-      border-top: 1px solid var(--border);
+      border-top: 1px solid #e2e8f0;
       background: #fff;
     }
     .bot-form input {
       flex: 1;
-      padding: 7px 10px;
-      border: 1px solid var(--border);
+      border: 1px solid #cbd5e1;
       border-radius: 8px;
+      padding: 8px 10px;
       font-size: 12.5px;
       outline: none;
     }
-    .bot-form input:focus { border-color: var(--primary); }
+    .bot-form input:focus { border-color: #2563eb; }
     .bot-form button {
-      padding: 7px 12px;
-      border-radius: 8px;
-      border: none;
-      background: var(--primary);
+      background: #2563eb;
       color: #fff;
-      font-size: 12px;
+      border: none;
+      border-radius: 8px;
+      padding: 0 13px;
+      font-size: 12.5px;
       font-weight: 700;
       cursor: pointer;
     }
+    .bot-form button:disabled { background: #94a3b8; cursor: not-allowed; }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      z-index: 60;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      width: 100%;
+      max-width: 320px;
+      background: #fff;
+      border-radius: 14px;
+      padding: 14px;
+      box-shadow: 0 12px 30px rgba(15, 23, 42, 0.25);
+    }
+    .modal-title { font-size: 14px; font-weight: 700; margin-bottom: 10px; color: #0f172a; }
+    .modal-folder-opt {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      background: #f8fafc;
+      margin-bottom: 7px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .modal-folder-opt:hover { border-color: #2563eb; background: #eff6ff; }
+    .modal-close-btn {
+      width: 100%;
+      border: none;
+      background: #e2e8f0;
+      color: #334155;
+      border-radius: 8px;
+      padding: 7px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 4px;
+    }
 
     @media (max-width: 768px) {
-      header { padding: 8px 12px; }
-      .brand { display: none; }
-      .header-right { min-width: 0; width: 100%; justify-content: space-between; }
-      .search-box { max-width: none; min-width: 0; flex: 1; }
-      .filter-bar { padding: 6px 12px; }
-      .search-shortcut { display: none; }
-      .sidebar-toggle-fab { display: none; }
-
+      #desktopSidebarToggleBtn { display: none; }
       .main-wrap { flex-direction: column-reverse; }
       .sidebar {
         width: 100%;
-        height: 44dvh;
+        height: 44vh;
         min-height: 62px;
-        max-height: 72dvh;
+        max-height: 72vh;
         border-right: none;
-        border-top: 1px solid var(--border);
-        border-radius: 14px 14px 0 0;
-        box-shadow: 0 -4px 14px rgba(15, 23, 42, 0.08);
+        border-top: 1px solid #e2e8f0;
+        transition: none;
       }
-      .sidebar.collapsed .panel-content { display: none !important; }
-      .sidebar-resizer {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        height: 22px;
-        background: var(--card);
-        border-bottom: 1px solid var(--border);
-        cursor: ns-resize;
-        touch-action: none;
-        user-select: none;
-        flex-shrink: 0;
+      .sidebar.desktop-hidden {
+        width: 100%;
+        height: 44vh;
+        opacity: 1;
+        overflow: visible;
+        pointer-events: auto;
       }
-      .sidebar-resizer::before {
-        content: "";
-        width: 40px;
-        height: 4px;
-        border-radius: 999px;
-        background: #cbd5e1;
+      .sidebar-resizer { display: flex; }
+      .sidebar.collapsed .search-box,
+      .sidebar.collapsed .filter-bar,
+      .sidebar.collapsed .tab-row,
+      .sidebar.collapsed .list-panel,
+      .sidebar.collapsed #calendarPanel,
+      .sidebar.collapsed #foldersPanel { display: none !important; }
+      .map-area { flex: 1; min-height: 220px; }
+      .detail-drawer {
+        top: auto;
+        bottom: 10px;
+        right: 10px;
+        left: 10px;
+        width: auto;
+        max-width: none;
+        max-height: 55%;
       }
-      #map { flex: 1; height: auto; min-height: 160px; }
-      .detail-drawer { bottom: 72px; right: 12px; left: 12px; width: auto; max-width: none; }
-      .bot-launcher { right: 14px; bottom: 14px; padding: 10px 13px; font-size: 12px; }
-      .bot-window { right: 12px; left: 12px; bottom: 12px; width: auto; }
+      .bot-launcher { right: 12px; bottom: 12px; padding: 8px 13px 8px 8px; font-size: 12.5px; }
+      .bot-window { right: 10px; bottom: 10px; width: calc(100vw - 20px); height: 74vh; }
     }
   </style>
 </head>
 <body>
-
   <header>
-    <div class="brand">
-      <span class="brand-badge">한남대 반경 2km 이내</span>
-      <div>
-        <h1>한남대학교 근처 동네 주민 서비스</h1>
-        <p id="locStatusText">내 위치 확인 대기 중 (기준: 한남대학교)</p>
-      </div>
+    <div>
+      <div class="header-title">한남대학교 근처 동네 주민 서비스 (2km 이내)</div>
+      <div class="header-sub">한남대 중심 반경 2km 이내 맞춤 생활·행정·복지·건강·식사·도서관 안내</div>
     </div>
     <div class="header-right">
-      <div class="search-box">
-        <input type="text" id="searchInput" placeholder="등록/미등록 장소·약국·병원·음식·카페 검색..." />
-        <span class="search-shortcut">/</span>
-      </div>
+      <button type="button" class="loc-btn" id="myLocBtn" onclick="locateUser(true)">📍 내 위치 확인</button>
+      <span class="loc-status" id="locStatusText">기준: 한남대학교 (2km 반경)</span>
     </div>
   </header>
 
-  <div class="filter-bar" id="filterBar" title="좌·우로 드래그해서 넘기세요">
-    <button class="chip active" data-filter="all">전체 (<span id="allCountChip">0</span>)</button>
-    <button class="chip" data-filter="food">🍽️ 음식</button>
-    <button class="chip" data-filter="cafe">☕ 카페</button>
-    <button class="chip" data-filter="fitness">💪 운동·헬스</button>
-    <button class="chip" data-filter="health">🏥 병원·의료</button>
-    <button class="chip" data-filter="lib">📚 도서관·교내</button>
-    <button class="chip" data-filter="admin">🏛️ 행정·공공</button>
-    <button class="chip" data-filter="welfare">🤝 복지·주간보호</button>
-    <button class="chip" data-filter="life">📮 우편·치안·생활</button>
-    <button class="chip scenario" data-scenario="campus">🏫 한남대 교내·정문</button>
-    <button class="chip scenario" data-scenario="hongdo">📍 홍도·중리·오정</button>
-    <span id="topSavedFilesGroup" style="display:inline-flex; align-items:center; gap:6px;"></span>
-  </div>
+  <div class="top-saved-bar" id="topSavedFilesBar"></div>
 
   <div class="main-wrap">
     <aside class="sidebar" id="sidebar">
-      <div class="sidebar-resizer" id="sidebarResizer" title="위아래로 드래그해 기관 창 크기 조절" aria-label="2km 이내 기관 창 크기 조절"></div>
-      <div class="tabs">
-        <button class="tab-btn active" data-tab="list">2km 이내 기관 (<span id="countSpan">0</span>)</button>
-        <button class="tab-btn" data-tab="calendar">일정 캘린더 📅</button>
-        <button class="tab-btn" data-tab="folders">내 폴더 📁 (<span id="folderCountSpan">0</span>)</button>
+      <div class="sidebar-resizer" id="sidebarResizer" title="위아래로 끌어 목록 높이 조절"></div>
+
+      <div class="search-box">
+        <input type="text" class="search-input" id="searchInput" placeholder="장소명, 증상, 민원, 메뉴 검색 (단축키: /)" />
       </div>
-      <div class="panel-content" id="listPanel"></div>
-      <div class="panel-content" id="calendarPanel" style="display:none;"></div>
-      <div class="panel-content" id="foldersPanel" style="display:none;"></div>
+
+      <div class="filter-bar" id="filterBar">
+        <button type="button" class="chip active" data-filter="all">전체 (<span id="allCountChip">0</span>·<span id="countSpan">0</span>)</button>
+        <button type="button" class="chip" data-filter="food">🍽️ 음식</button>
+        <button type="button" class="chip" data-filter="cafe">☕ 카페</button>
+        <button type="button" class="chip" data-filter="lib">📚 도서관·교내</button>
+        <button type="button" class="chip" data-filter="fitness">💪 운동·헬스</button>
+        <button type="button" class="chip" data-filter="health">🏥 병원·의료</button>
+        <button type="button" class="chip" data-filter="admin">🏛️ 행정·공공</button>
+        <button type="button" class="chip" data-filter="welfare">🤝 복지·주간보호</button>
+        <button type="button" class="chip" data-filter="life">🛒 생활·편의</button>
+        <button type="button" class="chip" data-scenario="campus">🏫 교내·정문</button>
+        <button type="button" class="chip" data-scenario="hongdo">🏘️ 홍도·오정·중리</button>
+      </div>
+
+      <div class="tab-row">
+        <button type="button" class="tab-btn active" data-tab="list">장소 목록</button>
+        <button type="button" class="tab-btn" data-tab="calendar">일정 캘린더</button>
+        <button type="button" class="tab-btn" data-tab="folders">내 폴더 (<span id="folderCountSpan">0</span>)</button>
+      </div>
+
+      <div class="list-panel" id="listPanel"></div>
+      <div id="calendarPanel"></div>
+      <div id="foldersPanel"></div>
     </aside>
 
-    <div id="map">
-      <button type="button" class="sidebar-toggle-fab" id="desktopSidebarToggleBtn" onclick="toggleDesktopSidebar()">◀ 창 숨기기</button>
-      <div class="map-controls">
-        <button class="map-fab" id="myLocBtn" onclick="locateUser(true)">📍 내 위치 확인</button>
-        <button class="map-fab" onclick="resetCenter()">🎯 한남대 중심 보기</button>
+    <section class="map-area">
+      <div id="map"></div>
+      <div class="map-top-controls">
+        <button type="button" class="map-ctrl-btn" id="desktopSidebarToggleBtn" onclick="toggleDesktopSidebar()">◀ 창 숨기기</button>
+        <button type="button" class="map-ctrl-btn" onclick="resetCenter()">🎯 한남대 중심</button>
       </div>
-    </div>
 
-    <div class="detail-drawer" id="detailDrawer">
-      <div class="drawer-header">
-        <div>
-          <span class="cat-tag" id="dCat">카테고리</span>
-          <span class="dist-badge" id="dDist">직선 거리</span>
-          <span class="saved-folder-badge" id="dFolderBadge" style="display:none;"></span>
-          <h3 id="dName" style="font-size:16px; margin-top:6px;">기관명</h3>
+      <div class="detail-drawer" id="detailDrawer">
+        <div class="drawer-top">
+          <div style="display:flex; gap:5px; align-items:center; flex-wrap:wrap;">
+            <span class="cat-tag" id="dCat">분류</span>
+            <span class="saved-folder-badge" id="dFolderBadge" style="display:none;">폴더</span>
+            <span class="dist-badge" id="dDist">거리</span>
+          </div>
+          <div class="drawer-actions-right">
+            <button type="button" class="save-btn" id="drawerSaveBtn" onclick="handleDrawerSaveClick()">⭐ 저장</button>
+            <button type="button" class="close-btn" onclick="closeDrawer()">✕</button>
+          </div>
         </div>
-        <div class="drawer-top-actions">
-          <button type="button" class="save-place-btn" id="drawerSaveBtn" onclick="handleSaveButtonClick(selectedPlaceId)">⭐ 저장</button>
-          <button class="close-btn" onclick="closeDrawer()">✕</button>
+        <div class="detail-title" id="dName">장소명</div>
+        <div class="detail-meta" id="dAddr">주소</div>
+        <div class="detail-meta" id="dHours">운영시간</div>
+        <div class="detail-box" id="dRoute">도보 거리 확인 중...</div>
+        <div class="detail-box" id="dTip">이용 팁</div>
+        <div class="detail-box" id="dDocs">주의사항 및 이용 방법</div>
+        <div class="drawer-links">
+          <a class="ext-link" id="kakaoLink" href="#" target="_blank" rel="noopener">카카오맵 길찾기</a>
+          <a class="ext-link secondary" id="kakaoShareLink" href="#" target="_blank" rel="noopener">카카오 장소 링크</a>
+          <a class="ext-link secondary" id="naverLink" href="#" target="_blank" rel="noopener">네이버 검색</a>
         </div>
       </div>
-      <div class="info-row"><strong>📍 주소:</strong> <span id="dAddr"></span></div>
-      <div class="info-row"><strong>⏰ 운영:</strong> <span id="dHours"></span></div>
-      <div class="route-box" id="dRoute">실시간 도보 거리를 계산 중입니다...</div>
-      <div class="place-tip" id="dTip" style="margin-top:8px;"></div>
-      <div class="checklist-box" id="dDocs"></div>
-      <div class="action-btns">
-        <a id="kakaoShareLink" class="btn-nav btn-kakao-share" target="_blank" rel="noopener">장소 바로가기</a>
-        <a id="kakaoLink" class="btn-nav btn-kakao" target="_blank" rel="noopener">카카오 길찾기</a>
-        <a id="naverLink" class="btn-nav btn-naver" target="_blank" rel="noopener">네이버 지도</a>
-      </div>
-    </div>
+    </section>
   </div>
 
-  <!-- 폴더 선택 / 폴더 생성 / 2중 확인 모달 -->
-  <div class="folder-modal-backdrop" id="folderModalBackdrop" onclick="if(event.target===this) closeFolderModal();">
-    <div class="folder-modal" role="dialog" aria-modal="true" aria-labelledby="folderModalTitle">
-      <div class="folder-modal-head">
-        <div class="folder-modal-title" id="folderModalTitle">폴더 선택</div>
-        <button type="button" class="close-btn" onclick="closeFolderModal()">✕</button>
-      </div>
-      <div class="folder-modal-sub" id="folderModalSub"></div>
-      <div id="folderModalBody"></div>
-    </div>
-  </div>
-
-  <button class="bot-launcher" id="botLauncher" onclick="toggleBot(true)" aria-label="AI 챗봇 열기">
-    <span>✨</span>
-    <span>AI 챗봇</span>
+  <button type="button" class="bot-launcher" id="botLauncher" onclick="toggleBot(true)">
+    <span class="bot-avatar-badge" id="launcherRobotSlot"></span>
+    <span>동네 도우미</span>
   </button>
 
-  <section class="bot-window" id="botWindow" aria-label="한남대학교 근처 동네 주민 서비스 AI 챗봇">
-    <div class="bot-head">
-      <div>
-        <div class="bot-head-title">
-          <span>✨ 한남대 동네 주민 AI 챗봇</span>
-        </div>
-        <div class="bot-head-sub">주의사항·이용 팁·주변 병원·주변 약국 검색</div>
+  <div class="bot-window" id="botWindow" role="dialog" aria-label="한남대 동네 도우미">
+    <div class="bot-header">
+      <div class="bot-header-left">
+        <span>🤖 한남대 동네 도우미</span>
+        <span class="bot-pill" id="botModelPill">장소 안내</span>
       </div>
-      <button type="button" class="bot-close" onclick="toggleBot(false)" aria-label="챗봇 닫기">✕</button>
+      <div class="bot-header-btns">
+        <button type="button" class="bot-hdr-btn" onclick="resetBotChat()">초기화</button>
+        <button type="button" class="bot-hdr-btn" onclick="toggleBot(false)">닫기</button>
+      </div>
     </div>
-
-    <div class="bot-quick" id="botQuickBar" title="좌·우로 드래그해서 넘기세요">
-      <button class="bot-qbtn" type="button" onclick="sendBotPrompt('주의사항')">1. 주의사항</button>
-      <button class="bot-qbtn" type="button" onclick="sendBotPrompt('이용 팁')">2. 이용 팁</button>
-      <button class="bot-qbtn" type="button" onclick="sendBotPrompt('주변 병원')">3. 주변 병원</button>
-      <button class="bot-qbtn" type="button" onclick="sendBotPrompt('주변 약국')">4. 주변 약국</button>
-    </div>
-
     <div class="bot-msgs" id="botMsgs"></div>
-
     <form class="bot-form" id="botForm">
-      <input type="text" id="botInput" placeholder="예: 주변 약국, 주변 병원, 주의사항, 이용 팁..." autocomplete="off" />
+      <input type="text" id="botInput" placeholder="전입신고, 점심, 도서관, 헬스장, 증상 등 질문해 보세요" autocomplete="off" />
       <button type="submit" id="botSendBtn">전송</button>
     </form>
-  </section>
+  </div>
 
-  <!-- Kakao Maps JavaScript SDK -->
-  <script src="https://dapi.kakao.com/v2/maps/sdk.js?appkey=9f39fd18293c3c7850130c4ad25890f6&autoload=false"></script>
+  <div class="modal-backdrop" id="folderModalBackdrop" onclick="if(event.target===this) closeFolderModal()">
+    <div class="modal-box">
+      <div class="modal-title" id="folderModalTitle">폴더 선택</div>
+      <div id="folderModalList"></div>
+      <button type="button" class="modal-close-btn" onclick="closeFolderModal()">닫기</button>
+    </div>
+  </div>
+
   <script>
     const KAKAO_REST_API_KEY = "2a83a83d00cdc640da6c724f4bf1e4c1";
-    const GEMINI_API_KEY = "";
+    const GEMINI_API_KEY = "AQ.Ab8RN6KXYieUkQHRNwH8IC5-uYt4Z0X9uQbWL5GrzAMfOwqYrw";
+    const GEMINI_MODEL = "gemini-3.5-flash-lite";
 
-    const HOLIDAY_NOTICE = "임시 휴일 혹은 공휴일은 표시되지 않기에 주의하세요.";
-    const RESERVATION_TIP = "예약 서비스는 네이버 지도 버튼을 통해 이용해주세요.";
+    const HNU_CENTER = { lat: 36.3539, lng: 127.4209 };
+    const MAX_DISTANCE_METERS = 2000;
 
-    function appendHolidayNotice(text) {
-      const base = (text || "").trim();
-      if (!base) return HOLIDAY_NOTICE;
-      return base.includes(HOLIDAY_NOTICE) ? base : `${base} ${HOLIDAY_NOTICE}`;
-    }
+    const RESERVATION_TIP = "💡 이용 팁: 방문 전 예약·운영시간 가능 여부를 확인하는 것이 좋습니다.";
+    const HOLIDAY_NOTICE = "⚠️ 주의사항: 임시 휴일 혹은 공휴일은 표시되지 않기에 주의하세요.";
+
+    const CATEGORY_META = {
+      food: { catLabel: "음식", color: "#e11d48", icon: "🍽️" },
+      cafe: { catLabel: "카페", color: "#92400e", icon: "☕" },
+      lib: { catLabel: "도서관·교내", color: "#7c3aed", icon: "📚" },
+      fitness: { catLabel: "운동·헬스", color: "#0284c7", icon: "💪" },
+      health: { catLabel: "병원·의료", color: "#dc2626", icon: "🏥" },
+      admin: { catLabel: "행정·공공", color: "#2563eb", icon: "🏛️" },
+      welfare: { catLabel: "복지·주간보호", color: "#059669", icon: "🤝" },
+      life: { catLabel: "생활·편의", color: "#d97706", icon: "🛒" }
+    };
+
+    let userLocation = null;
+    let searchDebounceTimer = null;
+    const walkCache = new Map();
+    let userLocOverlay = null;
+    let discoveredUnregisteredPlaces = [];
 
     function appendReservationTip(text) {
       const base = (text || "").trim();
       if (!base) return RESERVATION_TIP;
-      return base.includes(RESERVATION_TIP) ? base : `${base}\n${RESERVATION_TIP}`;
+      if (base.includes("예약·운영시간 가능 여부") || base.includes(RESERVATION_TIP)) return base;
+      return `${base} ${RESERVATION_TIP}`;
     }
 
-    const HNU_CENTER = { lat: 36.3538, lng: 127.4215 };
-    const MAX_DISTANCE_METERS = 2000;
-
-    let userLocation = null;
-    let userLocOverlay = null;
-    let discoveredUnregisteredPlaces = [];
-    let searchDebounceTimer = null;
-    const walkCache = new Map();
-
-    function attachHorizontalDragScroll(el) {
-      if (!el) return;
-      let isMouseDown = false;
-      let startX = 0;
-      let startScrollLeft = 0;
-      let moved = false;
-
-      el.addEventListener('mousedown', (e) => {
-        if (e.button !== 0) return;
-        isMouseDown = true;
-        moved = false;
-        startX = e.pageX - el.offsetLeft;
-        startScrollLeft = el.scrollLeft;
-        el.classList.add('dragging');
-      });
-
-      window.addEventListener('mousemove', (e) => {
-        if (!isMouseDown) return;
-        const x = e.pageX - el.offsetLeft;
-        const walk = (x - startX) * 1.3;
-        if (Math.abs(walk) > 4) moved = true;
-        el.scrollLeft = startScrollLeft - walk;
-      });
-
-      window.addEventListener('mouseup', () => {
-        if (!isMouseDown) return;
-        isMouseDown = false;
-        el.classList.remove('dragging');
-        if (moved) {
-          const preventOnce = (ev) => {
-            ev.preventDefault();
-            ev.stopPropagation();
-          };
-          el.addEventListener('click', preventOnce, { capture: true, once: true });
-          setTimeout(() => el.removeEventListener('click', preventOnce, { capture: true }), 50);
-        }
-      });
+    function appendHolidayNotice(text) {
+      const base = (text || "").trim();
+      if (!base) return HOLIDAY_NOTICE;
+      if (base.includes(HOLIDAY_NOTICE)) return base;
+      return `${base}\n${HOLIDAY_NOTICE}`;
     }
 
-    attachHorizontalDragScroll(document.getElementById('filterBar'));
-    attachHorizontalDragScroll(document.getElementById('botQuickBar'));
-
-    const FOLDER_STORAGE_KEY = "hnu_custom_place_folders_v1";
-    const FOLDER_COLORS = [
-      { label: "로열블루", hex: "#2563eb" },
-      { label: "에메랄드", hex: "#059669" },
-      { label: "로즈레드", hex: "#e11d48" },
-      { label: "앰버오렌지", hex: "#d97706" },
-      { label: "퍼플", hex: "#7c3aed" },
-      { label: "스카이", hex: "#0284c7" }
-    ];
-    let selectedNewFolderColor = FOLDER_COLORS[0].hex;
-    let pendingTargetPlaceIdForModal = null;
-    let activeSavedFilePlaceId = null;
-
-    function loadFoldersData() {
-      try {
-        const raw = JSON.parse(localStorage.getItem(FOLDER_STORAGE_KEY) || "null");
-        if (raw && Array.isArray(raw.folders)) {
-          return {
-            folders: raw.folders,
-            savedPlaces: raw.savedPlaces || {}
-          };
-        }
-      } catch (_) {}
-      return { folders: [], savedPlaces: {} };
-    }
-
-    function saveFoldersData(data) {
-      localStorage.setItem(FOLDER_STORAGE_KEY, JSON.stringify(data));
-    }
-
-    let foldersState = loadFoldersData();
-
-    function getSortedFolders() {
-      return [...foldersState.folders].sort((a, b) => {
-        const countA = Object.values(foldersState.savedPlaces).filter(sp => sp.folderId === a.id).length;
-        const countB = Object.values(foldersState.savedPlaces).filter(sp => sp.folderId === b.id).length;
-        if (countB !== countA) return countB - countA;
-        return a.name.localeCompare(b.name, "ko");
-      });
-    }
-
-    function getSortedSavedFileEntries() {
-      const sortedFolders = getSortedFolders();
-      const folderOrderMap = new Map();
-      sortedFolders.forEach((f, idx) => folderOrderMap.set(f.id, idx));
-
-      return Object.values(foldersState.savedPlaces)
-        .filter(entry => entry && entry.placeSnapshot)
-        .map(entry => {
-          const folder = foldersState.folders.find(f => f.id === entry.folderId) || {
-            id: entry.folderId,
-            name: "폴더",
-            color: "#2563eb"
-          };
-          return {
-            folder,
-            place: entry.placeSnapshot,
-            folderRank: folderOrderMap.has(folder.id) ? folderOrderMap.get(folder.id) : 999
-          };
-        })
-        .sort((a, b) => {
-          if (a.folderRank !== b.folderRank) return a.folderRank - b.folderRank;
-          return a.place.name.localeCompare(b.place.name, "ko");
-        });
-    }
-
-    function renderTopSavedFilesBar() {
-      const group = document.getElementById('topSavedFilesGroup');
-      if (!group) return;
-      const entries = getSortedSavedFileEntries();
-
-      if (entries.length === 0) {
-        group.innerHTML = "";
-        return;
-      }
-
-      group.innerHTML = entries.map(({ folder, place }) => {
-        const isActive = activeSavedFilePlaceId === place.id;
-        return `
-          <button
-            type="button"
-            class="saved-file-chip ${isActive ? 'active' : ''}"
-            style="background-color:${folder.color}; border-color:${folder.color};"
-            title="${folder.name} · ${place.name}"
-            onclick="selectSavedFileFromTop('${place.id}')"
-          >
-            <span>📁</span>
-            <span>${folder.name}</span>
-            <span>·</span>
-            <span>${place.shortName || place.name}</span>
-          </button>
-        `;
-      }).join('');
-    }
-
-    function selectSavedFileFromTop(placeId) {
-      activeSavedFilePlaceId = placeId;
-      currentFilter = "all";
-      currentScenario = null;
-      updateFilterUI();
-      renderTopSavedFilesBar();
-      selectPlace(placeId, false, true);
-    }
-
-    function getFolderForPlace(placeId) {
-      const entry = foldersState.savedPlaces[placeId];
-      if (!entry) return null;
-      return foldersState.folders.find(f => f.id === entry.folderId) || null;
-    }
-
-    function isPlaceSaved(placeId) {
-      return Boolean(getFolderForPlace(placeId));
-    }
-
-    function refreshAfterFolderMutation(focusPlaceId = null, shouldPan = false) {
-      saveFoldersData(foldersState);
-      PLACES = loadPlacesWithin2Km();
-      document.getElementById('allCountChip').textContent = PLACES.length;
-      document.getElementById('folderCountSpan').textContent = foldersState.folders.length;
-      renderTopSavedFilesBar();
-      renderList();
-      renderFoldersPanel();
-      if (activeTab === 'calendar') renderCalendarPanel();
-      if (focusPlaceId && PLACES.some(p => p.id === focusPlaceId)) {
-        selectPlace(focusPlaceId, false, shouldPan);
-      }
-    }
-
-    function createCustomFolderFromNameAndColor(name, colorHex, placeToSaveAfter = null) {
-      const cleanName = (name || "").trim();
-      if (!cleanName) return null;
-      const newFolder = {
-        id: `folder_${Date.now()}`,
-        name: cleanName,
-        color: colorHex || FOLDER_COLORS[0].hex
-      };
-      foldersState.folders.push(newFolder);
-      saveFoldersData(foldersState);
-      document.getElementById('folderCountSpan').textContent = foldersState.folders.length;
-      renderTopSavedFilesBar();
-      renderFoldersPanel();
-
-      if (placeToSaveAfter) {
-        commitSavePlaceToFolder(placeToSaveAfter, newFolder.id);
-      }
-      return newFolder;
-    }
-
-    function createCustomFolder() {
-      const nameInput = document.getElementById('newFolderNameInput');
-      if (!nameInput) return;
-      const name = nameInput.value.trim();
-      if (!name) {
-        nameInput.focus();
-        return;
-      }
-      createCustomFolderFromNameAndColor(name, selectedNewFolderColor, null);
-      nameInput.value = "";
-    }
-
-    function changeFolderColor(folderId, hex) {
-      foldersState.folders = foldersState.folders.map(f =>
-        f.id === folderId ? { ...f, color: hex } : f
-      );
-      refreshAfterFolderMutation(selectedPlaceId, false);
-    }
-
-    function executeDeleteCustomFolder(folderId) {
-      foldersState.folders = foldersState.folders.filter(f => f.id !== folderId);
-      const removedPlaceIds = [];
-      Object.keys(foldersState.savedPlaces).forEach(pid => {
-        if (foldersState.savedPlaces[pid]?.folderId === folderId) {
-          removedPlaceIds.push(pid);
-          delete foldersState.savedPlaces[pid];
-        }
-      });
-
-      removedPlaceIds.forEach(pid => {
-        if (activeSavedFilePlaceId === pid) activeSavedFilePlaceId = null;
-        const isDefault = DEFAULT_PLACES.some(d => d.id === pid);
-        if (!isDefault && !discoveredUnregisteredPlaces.some(u => u.id === pid)) {
-          const snap = PLACES.find(p => p.id === pid);
-          if (snap) {
-            discoveredUnregisteredPlaces.push({ ...snap, isDynamic: true, isPinnedByUser: false });
-          }
-        }
-      });
-
-      closeFolderModal();
-      refreshAfterFolderMutation(null, false);
-      if (selectedPlaceId && !PLACES.some(p => p.id === selectedPlaceId)) {
-        closeDrawer();
-      } else if (selectedPlaceId) {
-        selectPlace(selectedPlaceId, false, false);
-      }
-    }
-
-    function confirmDeleteCustomFolder(folderId) {
-      const folder = foldersState.folders.find(f => f.id === folderId);
-      if (!folder) return;
-      const savedCount = Object.values(foldersState.savedPlaces).filter(sp => sp.folderId === folderId).length;
-
-      const backdrop = document.getElementById('folderModalBackdrop');
-      const titleEl = document.getElementById('folderModalTitle');
-      const subEl = document.getElementById('folderModalSub');
-      const bodyEl = document.getElementById('folderModalBody');
-
-      titleEl.textContent = "폴더 삭제 확인";
-      subEl.textContent = `"${folder.name}" 폴더를 정말 삭제할까요?${savedCount > 0 ? ` 폴더 안의 저장된 장소 ${savedCount}개도 함께 저장 해제됩니다.` : ""}`;
-      bodyEl.innerHTML = `
-        <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:6px;">
-          <button type="button" class="cal-nav-btn" onclick="closeFolderModal()">취소</button>
-          <button type="button" class="danger-confirm-btn" onclick="executeDeleteCustomFolder('${folder.id}')">한 번 더 확인 · 삭제</button>
-        </div>
-      `;
-      backdrop.classList.add('open');
-    }
-
-    function commitSavePlaceToFolder(placeId, folderId) {
-      const candidate =
-        PLACES.find(p => p.id === placeId) ||
-        discoveredUnregisteredPlaces.find(p => p.id === placeId) ||
-        foldersState.savedPlaces[placeId]?.placeSnapshot;
-
-      if (!candidate || !folderId) return;
-
-      const snapshot = { ...candidate, isDynamic: false, isPinnedByUser: true };
-      foldersState.savedPlaces[candidate.id] = {
-        folderId,
-        placeSnapshot: snapshot
-      };
-      activeSavedFilePlaceId = candidate.id;
-      discoveredUnregisteredPlaces = discoveredUnregisteredPlaces.filter(u => u.id !== candidate.id);
-      closeFolderModal();
-      refreshAfterFolderMutation(candidate.id, true);
-    }
-
-    function executeRemovePlaceFromFolder(placeId) {
-      if (!foldersState.savedPlaces[placeId]) return;
-      const snap = foldersState.savedPlaces[placeId].placeSnapshot;
-      delete foldersState.savedPlaces[placeId];
-      if (activeSavedFilePlaceId === placeId) activeSavedFilePlaceId = null;
-
-      const isDefault = DEFAULT_PLACES.some(d => d.id === placeId);
-      if (!isDefault && snap && !discoveredUnregisteredPlaces.some(u => u.id === placeId)) {
-        discoveredUnregisteredPlaces.push({ ...snap, isDynamic: true, isPinnedByUser: false });
-      }
-
-      closeFolderModal();
-      refreshAfterFolderMutation(null, false);
-      if (selectedPlaceId === placeId && !PLACES.some(p => p.id === placeId)) {
-        closeDrawer();
-      } else if (selectedPlaceId === placeId) {
-        selectPlace(placeId, false, false);
-      }
-    }
-
-    function confirmRemovePlaceFromFolder(placeId) {
-      const candidate = findAnyPlaceById(placeId);
-      const folder = getFolderForPlace(placeId);
-      if (!candidate || !folder) return;
-
-      const backdrop = document.getElementById('folderModalBackdrop');
-      const titleEl = document.getElementById('folderModalTitle');
-      const subEl = document.getElementById('folderModalSub');
-      const bodyEl = document.getElementById('folderModalBody');
-
-      titleEl.textContent = "저장 해제 확인";
-      subEl.textContent = `"${candidate.name}"을(를) "${folder.name}" 폴더 저장에서 정말 해제할까요?`;
-      bodyEl.innerHTML = `
-        <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:6px;">
-          <button type="button" class="cal-nav-btn" onclick="closeFolderModal()">취소</button>
-          <button type="button" class="danger-confirm-btn" onclick="executeRemovePlaceFromFolder('${placeId}')">한 번 더 확인 · 해제</button>
-        </div>
-      `;
-      backdrop.classList.add('open');
-    }
-
-    function openFolderModal(placeId, forceCreateView = false) {
-      const candidate = findAnyPlaceById(placeId);
-      if (!candidate) return;
-      pendingTargetPlaceIdForModal = placeId;
-
-      const backdrop = document.getElementById('folderModalBackdrop');
-      const titleEl = document.getElementById('folderModalTitle');
-      const subEl = document.getElementById('folderModalSub');
-      const bodyEl = document.getElementById('folderModalBody');
-
-      const sortedFolders = getSortedFolders();
-      const showCreateForm = forceCreateView || sortedFolders.length === 0;
-
-      if (showCreateForm) {
-        titleEl.textContent = sortedFolders.length === 0 ? "폴더가 없습니다 · 새 폴더 만들기" : "새 폴더 만들기";
-        subEl.textContent = `"${candidate.name}"을(를) 저장할 폴더의 이름과 색상을 정해 주세요.`;
-
-        const paletteHtml = FOLDER_COLORS.map(c => `
-          <button
-            type="button"
-            class="color-dot-btn ${selectedNewFolderColor === c.hex ? 'selected' : ''}"
-            style="background:${c.hex}"
-            title="${c.label}"
-            onclick="selectedNewFolderColor='${c.hex}'; openFolderModal('${placeId}', true);"
-          ></button>
-        `).join('');
-
-        bodyEl.innerHTML = `
-          <div style="display:flex; flex-direction:column; gap:10px;">
-            <input
-              type="text"
-              id="modalFolderNameInput"
-              placeholder="폴더 이름 (예: 자주 가는 곳, 맛집, 운동)"
-              style="width:100%; padding:9px 11px; border:1px solid var(--border); border-radius:8px; font-size:13px;"
-              onkeydown="if(event.key==='Enter'){event.preventDefault(); submitFolderModalCreate();}"
-            />
-            <div class="color-palette">
-              <span style="font-size:12px; font-weight:700; color:#475569;">색상:</span>
-              ${paletteHtml}
-            </div>
-            <div style="display:flex; gap:6px; justify-content:flex-end; margin-top:4px;">
-              ${sortedFolders.length > 0 ? `<button type="button" class="cal-nav-btn" onclick="openFolderModal('${placeId}', false)">목록으로</button>` : ''}
-              <button type="button" class="todo-add-btn" onclick="submitFolderModalCreate()">만들고 저장</button>
-            </div>
-          </div>
-        `;
-      } else {
-        titleEl.textContent = "저장할 폴더 선택 (정렬됨)";
-        subEl.textContent = `"${candidate.name}"을(를) 넣을 폴더를 누르세요.`;
-
-        const listHtml = sortedFolders.map(folder => {
-          const cnt = Object.values(foldersState.savedPlaces).filter(sp => sp.folderId === folder.id).length;
-          return `
-            <button type="button" class="folder-pick-btn" onclick="commitSavePlaceToFolder('${placeId}', '${folder.id}')">
-              <span class="folder-pick-left">
-                <span class="folder-swatch" style="background:${folder.color}"></span>
-                <span>${folder.name}</span>
-              </span>
-              <span class="folder-pick-count">${cnt}곳 저장됨</span>
-            </button>
-          `;
-        }).join('');
-
-        bodyEl.innerHTML = `
-          <div class="folder-pick-list">${listHtml}</div>
-          <button type="button" class="cal-nav-btn" style="width:100%; margin-top:4px;" onclick="openFolderModal('${placeId}', true)">+ 새 폴더 만들고 저장</button>
-        `;
-      }
-
-      backdrop.classList.add('open');
-      setTimeout(() => {
-        const inp = document.getElementById('modalFolderNameInput');
-        if (inp) inp.focus();
-      }, 60);
-    }
-
-    function submitFolderModalCreate() {
-      const inp = document.getElementById('modalFolderNameInput');
-      if (!inp || !pendingTargetPlaceIdForModal) return;
-      const name = inp.value.trim();
-      if (!name) {
-        inp.focus();
-        return;
-      }
-      createCustomFolderFromNameAndColor(name, selectedNewFolderColor, pendingTargetPlaceIdForModal);
-    }
-
-    function closeFolderModal() {
-      pendingTargetPlaceIdForModal = null;
-      document.getElementById('folderModalBackdrop')?.classList.remove('open');
-    }
-
-    function handleSaveButtonClick(placeId) {
-      if (!placeId) return;
-      if (isPlaceSaved(placeId)) {
-        confirmRemovePlaceFromFolder(placeId);
-        return;
-      }
-      const sorted = getSortedFolders();
-      if (sorted.length === 0) {
-        openFolderModal(placeId, true);
-      } else {
-        openFolderModal(placeId, false);
-      }
-    }
-
-    function renderFoldersPanel() {
-      const panel = document.getElementById('foldersPanel');
-      if (!panel) return;
-      document.getElementById('folderCountSpan').textContent = foldersState.folders.length;
-
-      const paletteHtml = FOLDER_COLORS.map(c => `
-        <button
-          type="button"
-          class="color-dot-btn ${selectedNewFolderColor === c.hex ? 'selected' : ''}"
-          style="background:${c.hex}"
-          title="${c.label}"
-          onclick="selectedNewFolderColor='${c.hex}'; renderFoldersPanel();"
-        ></button>
-      `).join('');
-
-      const sortedFolders = getSortedFolders();
-      const foldersHtml = sortedFolders.length === 0
-        ? `<p style="text-align:center; color:#64748b; padding:24px 10px; font-size:12.5px;">아직 만든 폴더가 없습니다.<br>위에서 폴더를 만들거나 장소 저장 버튼을 눌러 생성해 보세요.</p>`
-        : sortedFolders.map(folder => {
-            const savedEntries = Object.values(foldersState.savedPlaces).filter(
-              sp => sp.folderId === folder.id
-            );
-
-            const colorPickerRow = FOLDER_COLORS.map(c => `
-              <button
-                type="button"
-                class="color-dot-btn ${folder.color === c.hex ? 'selected' : ''}"
-                style="width:16px;height:16px;background:${c.hex}"
-                title="${c.label}"
-                onclick="changeFolderColor('${folder.id}', '${c.hex}')"
-              ></button>
-            `).join('');
-
-            const chipsHtml = savedEntries.length === 0
-              ? `<p style="font-size:11.5px; color:#64748b;">저장된 장소가 없습니다. 장소 정보 우측 상단의 '⭐ 저장' 버튼을 눌러 추가해 보세요.</p>`
-              : savedEntries.map(entry => {
-                  const p = entry.placeSnapshot;
-                  return `
-                    <span class="folder-place-chip" style="background:${folder.color}; border-color:${folder.color};" onclick="selectPlace('${p.id}', false, true)">
-                      <span>${p.icon || '📍'}</span>
-                      <span>${p.name}</span>
-                      <button
-                        type="button"
-                        class="folder-remove-x"
-                        title="저장에서 삭제"
-                        onclick="event.stopPropagation(); confirmRemovePlaceFromFolder('${p.id}');"
-                      >✕</button>
-                    </span>
-                  `;
-                }).join('');
-
-            return `
-              <div class="folder-card" style="border-left: 4px solid ${folder.color};">
-                <div class="folder-head">
-                  <div class="folder-name-wrap">
-                    <span class="folder-swatch" style="background:${folder.color}"></span>
-                    <span>${folder.name} (${savedEntries.length})</span>
-                  </div>
-                  <button type="button" class="todo-del-btn" onclick="confirmDeleteCustomFolder('${folder.id}')">폴더 삭제</button>
-                </div>
-                <div style="display:flex; align-items:center; gap:5px; margin-bottom:8px;">
-                  <span style="font-size:11px; color:#64748b; font-weight:700;">폴더 색상:</span>
-                  ${colorPickerRow}
-                </div>
-                <div>${chipsHtml}</div>
-              </div>
-            `;
-          }).join('');
-
-      panel.innerHTML = `
-        <div class="folder-create-box">
-          <div class="folder-create-title">📁 새 장소 폴더 만들기</div>
-          <div class="folder-input-row">
-            <input
-              type="text"
-              id="newFolderNameInput"
-              placeholder="폴더 이름 (예: 단골 맛집, 운동/산책, 과제/도서관)"
-              onkeydown="if(event.key==='Enter'){event.preventDefault(); createCustomFolder();}"
-            />
-            <button type="button" class="todo-add-btn" onclick="createCustomFolder()">+ 추가</button>
-          </div>
-          <div class="color-palette">
-            <span style="font-size:11.5px; font-weight:700; color:#475569;">색상 선택:</span>
-            ${paletteHtml}
-          </div>
-        </div>
-        <div>${foldersHtml}</div>
-      `;
-    }
-
-    const CATEGORY_META = {
-      food:    { catLabel: "음식",          color: "#e11d48", icon: "🍽️" },
-      cafe:    { catLabel: "카페",          color: "#92400e", icon: "☕" },
-      fitness: { catLabel: "운동·헬스",     color: "#0284c7", icon: "💪" },
-      health:  { catLabel: "병원·의료",     color: "#dc2626", icon: "🏥" },
-      lib:     { catLabel: "도서관·교내",   color: "#7c3aed", icon: "📚" },
-      admin:   { catLabel: "행정·공공",     color: "#2563eb", icon: "🏛️" },
-      welfare: { catLabel: "복지·주간보호", color: "#059669", icon: "🤝" },
-      life:    { catLabel: "우편·치안·생활",color: "#d97706", icon: "📮" }
-    };
-
-    function mapKakaoCategoryToAppCategory(groupCode, categoryName, fallbackCategory) {
+    function mapKakaoCategoryToAppCategory(groupCode, categoryName, fallback = "life") {
       const cname = (categoryName || "").toLowerCase();
-      if (cname.includes("헬스") || cname.includes("휘트니스") || cname.includes("필라테스") || cname.includes("체육") || cname.includes("스포츠")) {
+      if (groupCode === "FD6" || cname.includes("음식점") || cname.includes("한식") || cname.includes("양식") || cname.includes("중식") || cname.includes("일식")) {
+        return "food";
+      }
+      if (groupCode === "CE7" || cname.includes("카페") || cname.includes("커피")) {
+        return "cafe";
+      }
+      if (groupCode === "HP8" || groupCode === "PM9" || cname.includes("병원") || cname.includes("의원") || cname.includes("약국") || cname.includes("치과") || cname.includes("안과")) {
+        return "health";
+      }
+      if (cname.includes("도서관") || cname.includes("대학교") || cname.includes("학교")) {
+        return "lib";
+      }
+      if (cname.includes("헬스") || cname.includes("피트니스") || cname.includes("휘트니스") || cname.includes("필라테스") || cname.includes("운동")) {
         return "fitness";
       }
-      if (groupCode === "CE7" || cname.includes("카페") || cname.includes("커피")) return "cafe";
-      if (groupCode === "FD6" || cname.includes("음식점") || cname.includes("한식") || cname.includes("분식")) return "food";
-      if (groupCode === "HP8" || groupCode === "PM9" || cname.includes("병원") || cname.includes("의원") || cname.includes("약국")) return "health";
-      if (groupCode === "PO3" || cname.includes("공공기관") || cname.includes("행정복지센터") || cname.includes("우체국") || cname.includes("지구대")) return "admin";
-      if (groupCode === "SC4" || cname.includes("도서관") || cname.includes("대학교") || cname.includes("학교")) return "lib";
-      if (groupCode === "PS3" || cname.includes("복지") || cname.includes("주간보호") || cname.includes("아동센터")) return "welfare";
-      if (groupCode === "MT1" || groupCode === "CS2" || cname.includes("생활용품") || cname.includes("공원")) return "life";
-      return fallbackCategory || "life";
+      if (groupCode === "PO3" || cname.includes("행정복지센터") || cname.includes("주민센터") || cname.includes("우체국") || cname.includes("경찰") || cname.includes("지구대") || cname.includes("관공서")) {
+        return "admin";
+      }
+      if (cname.includes("복지") || cname.includes("주간보호") || cname.includes("시니어") || cname.includes("아동센터") || cname.includes("봉사")) {
+        return "welfare";
+      }
+      if (groupCode === "MT1" || groupCode === "CS2" || cname.includes("다이소") || cname.includes("생활용품") || cname.includes("편의점")) {
+        return "life";
+      }
+      return fallback;
     }
 
-    function applyCategoryMeta(place, categoryKey) {
-      const meta = CATEGORY_META[categoryKey] || CATEGORY_META.life;
-      place.category = categoryKey;
+    function applyCategoryMeta(place, catKey) {
+      const meta = CATEGORY_META[catKey] || CATEGORY_META.life;
+      place.category = catKey;
       place.catLabel = meta.catLabel;
       place.color = meta.color;
-      if (!place.icon) {
-        place.icon = meta.icon;
-      }
+      place.icon = meta.icon;
     }
 
     function getDistanceMeters(lat1, lng1, lat2, lng2) {
@@ -1576,146 +1223,340 @@
         Math.sin(dLat / 2) * Math.sin(dLat / 2) +
         Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
         Math.sin(dLng / 2) * Math.sin(dLng / 2);
-      return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     }
 
     function formatDistMeters(meters) {
-      return meters >= 1000 ? `${(meters / 1000).toFixed(1)}km` : `${meters}m`;
+      if (meters < 1000) return `${Math.round(meters)}m`;
+      return `${(meters / 1000).toFixed(2)}km`;
     }
 
-    function formatMinutes(minutes) {
-      if (minutes < 60) return `${Math.max(1, Math.round(minutes))}분`;
-      const h = Math.floor(minutes / 60);
-      const m = Math.round(minutes % 60);
-      return m > 0 ? `${h}시간 ${m}분` : `${h}시간`;
+    function formatMinutes(mins) {
+      const m = Math.max(1, Math.round(mins));
+      if (m < 60) return `${m}분`;
+      const h = Math.floor(m / 60);
+      const rem = m % 60;
+      return rem > 0 ? `${h}시간 ${rem}분` : `${h}시간`;
     }
 
-    function formatDistText(meters, walkLabel) {
-      const distStr = formatDistMeters(meters);
-      return walkLabel ? `${walkLabel} · 직선 ${distStr}` : `직선 ${distStr}`;
+    function formatDistText(meters, walkLabel = "한남대 인근") {
+      const estWalkMins = Math.max(1, (meters * 1.2) / 80);
+      return `한남대 ${formatDistMeters(meters)} · 도보 약 ${formatMinutes(estWalkMins)} (${walkLabel})`;
+    }
+
+    let currentBotMood = "idle";
+    let botMoodTimer = null;
+
+    function renderRobotSvg(mood = "idle") {
+      const isHappy = mood === "happy";
+      const isThinking = mood === "thinking";
+      const eyeColor = isThinking ? "#0284c7" : "#1d4ed8";
+      const antennaTip = isHappy ? "#10b981" : isThinking ? "#f59e0b" : "#3b82f6";
+
+      return `
+        <svg viewBox="0 0 40 40" width="100%" height="100%" aria-hidden="true">
+          <line x1="20" y1="4" x2="20" y2="10" stroke="#475569" stroke-width="2.2" stroke-linecap="round" />
+          <circle cx="20" cy="4" r="2.6" fill="${antennaTip}" />
+          <rect x="8" y="10" width="24" height="20" rx="6" fill="#ffffff" stroke="#1e3a8a" stroke-width="2" />
+          <rect x="11.5" y="14.5" width="17" height="8.5" rx="3.5" fill="#0f172a" />
+          ${
+            isHappy
+              ? `<path d="M13.5 19 Q15.5 16.5 17.5 19" stroke="#38bdf8" stroke-width="2" fill="none" stroke-linecap="round" />
+                 <path d="M22.5 19 Q24.5 16.5 26.5 19" stroke="#38bdf8" stroke-width="2" fill="none" stroke-linecap="round" />`
+              : `<circle cx="15.5" cy="18.8" r="2.1" fill="${eyeColor}" />
+                 <circle cx="24.5" cy="18.8" r="2.1" fill="${eyeColor}" />`
+          }
+          <rect x="14.5" y="25.2" width="11" height="2.4" rx="1.2" fill="#94a3b8" />
+          <rect x="13" y="31" width="14" height="5" rx="2.5" fill="#2563eb" />
+        </svg>
+      `;
+    }
+
+    function syncBotVisuals() {
+      const heroSlot = document.getElementById("heroRobotSlot");
+      if (heroSlot) {
+        heroSlot.innerHTML = renderRobotSvg(currentBotMood === "thinking" ? "happy" : currentBotMood);
+      }
+      const launcherSlot = document.getElementById("launcherRobotSlot");
+      if (launcherSlot) {
+        launcherSlot.innerHTML = renderRobotSvg("happy");
+      }
+    }
+
+    function setBotMood(mood, durationMs = 1800) {
+      currentBotMood = mood;
+      syncBotVisuals();
+      if (botMoodTimer) {
+        clearTimeout(botMoodTimer);
+        botMoodTimer = null;
+      }
+      if (mood !== "idle" && durationMs > 0) {
+        botMoodTimer = setTimeout(() => {
+          currentBotMood = "idle";
+          syncBotVisuals();
+        }, durationMs);
+      }
+    }
+
+    const FOLDER_STORAGE_KEY = "hnu_place_folders_v1";
+    const DEFAULT_FOLDERS_STATE = {
+      folders: [
+        { id: "folder-fav", name: "즐겨찾기", color: "#2563eb" },
+        { id: "folder-food", name: "맛집·카페", color: "#e11d48" },
+        { id: "folder-study", name: "공부·행정", color: "#7c3aed" }
+      ],
+      savedPlaces: {}
+    };
+
+    function loadFoldersState() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(FOLDER_STORAGE_KEY) || "null");
+        if (raw && Array.isArray(raw.folders) && raw.savedPlaces) {
+          return raw;
+        }
+      } catch (_) {}
+      return JSON.parse(JSON.stringify(DEFAULT_FOLDERS_STATE));
+    }
+
+    function saveFoldersState(state) {
+      localStorage.setItem(FOLDER_STORAGE_KEY, JSON.stringify(state));
+      const countEl = document.getElementById("folderCountSpan");
+      if (countEl) countEl.textContent = state.folders.length;
+    }
+
+    let foldersState = loadFoldersState();
+    let activeSavedFilePlaceId = null;
+    let pendingSavePlaceId = null;
+
+    function getFolderForPlace(placeId) {
+      const entry = foldersState.savedPlaces[placeId];
+      if (!entry) return null;
+      return foldersState.folders.find(f => f.id === entry.folderId) || null;
+    }
+
+    function isPlaceSaved(placeId) {
+      return Boolean(getFolderForPlace(placeId));
+    }
+
+    function createPlaceSnapshot(place) {
+      return {
+        id: place.id,
+        name: place.name,
+        shortName: place.shortName || place.name.slice(0, 8),
+        category: place.category,
+        catLabel: place.catLabel,
+        color: place.color,
+        icon: place.icon,
+        lat: place.lat,
+        lng: place.lng,
+        phone: place.phone || "",
+        kakaoUrl: place.kakaoUrl || "",
+        walkLabel: place.walkLabel || "저장 장소",
+        address: place.address || "",
+        hours: place.hours || "",
+        scenarios: place.scenarios || ["campus", "hongdo"],
+        keywords: place.keywords || [],
+        tip: place.tip || "",
+        docs: place.docs || "",
+        howTo: place.howTo || ""
+      };
+    }
+
+    function assignPlaceToFolder(placeId, folderId) {
+      const place = findAnyPlaceById(placeId);
+      if (!place) return;
+      foldersState.savedPlaces[placeId] = {
+        folderId,
+        savedAt: Date.now(),
+        placeSnapshot: createPlaceSnapshot(place)
+      };
+      saveFoldersState(foldersState);
+      PLACES = loadPlacesWithin2Km();
+      document.getElementById("allCountChip").textContent = PLACES.length;
+      renderTopSavedFilesBar();
+      renderList();
+      renderFoldersPanel();
+      if (activeTab === "calendar") renderCalendarPanel();
+      if (selectedPlaceId === placeId) updateDrawerSaveButton(placeId);
+      closeFolderModal();
+    }
+
+    function removePlaceFromSaved(placeId) {
+      if (!foldersState.savedPlaces[placeId]) return;
+      delete foldersState.savedPlaces[placeId];
+      if (activeSavedFilePlaceId === placeId) activeSavedFilePlaceId = null;
+      saveFoldersState(foldersState);
+      PLACES = loadPlacesWithin2Km();
+      document.getElementById("allCountChip").textContent = PLACES.length;
+      renderTopSavedFilesBar();
+      renderList();
+      renderFoldersPanel();
+      if (activeTab === "calendar") renderCalendarPanel();
+      if (selectedPlaceId === placeId) updateDrawerSaveButton(placeId);
+    }
+
+    function handleSaveButtonClick(placeId) {
+      if (isPlaceSaved(placeId)) {
+        removePlaceFromSaved(placeId);
+        return;
+      }
+      pendingSavePlaceId = placeId;
+      const place = findAnyPlaceById(placeId);
+      document.getElementById("folderModalTitle").textContent = `"${place ? place.name : "장소"}" 저장할 폴더 선택`;
+      const listEl = document.getElementById("folderModalList");
+      listEl.innerHTML = foldersState.folders.map(f => `
+        <button type="button" class="modal-folder-opt" onclick="assignPlaceToFolder('${placeId}', '${f.id}')">
+          <span class="folder-dot" style="background:${f.color}"></span>
+          <span>${f.name}</span>
+        </button>
+      `).join("");
+      document.getElementById("folderModalBackdrop").classList.add("open");
+    }
+
+    function handleDrawerSaveClick() {
+      if (!selectedPlaceId) return;
+      handleSaveButtonClick(selectedPlaceId);
+    }
+
+    function closeFolderModal() {
+      pendingSavePlaceId = null;
+      document.getElementById("folderModalBackdrop").classList.remove("open");
+    }
+
+    function addNewFolder() {
+      const nameInput = document.getElementById("newFolderNameInput");
+      const colorInput = document.getElementById("newFolderColorInput");
+      if (!nameInput) return;
+      const name = nameInput.value.trim();
+      if (!name) {
+        nameInput.focus();
+        return;
+      }
+      const color = (colorInput && colorInput.value) || "#2563eb";
+      foldersState.folders.push({
+        id: `folder-${Date.now()}`,
+        name,
+        color
+      });
+      nameInput.value = "";
+      saveFoldersState(foldersState);
+      renderFoldersPanel();
+    }
+
+    function renameFolder(folderId) {
+      const folder = foldersState.folders.find(f => f.id === folderId);
+      if (!folder) return;
+      const nextName = prompt("새 폴더 이름을 입력하세요.", folder.name);
+      if (!nextName || !nextName.trim()) return;
+      folder.name = nextName.trim();
+      saveFoldersState(foldersState);
+      PLACES = loadPlacesWithin2Km();
+      renderTopSavedFilesBar();
+      renderList();
+      renderFoldersPanel();
+      if (selectedPlaceId) updateDrawerSaveButton(selectedPlaceId);
+    }
+
+    function deleteFolder(folderId) {
+      if (foldersState.folders.length <= 1) {
+        alert("최소 1개 이상의 폴더가 필요합니다.");
+        return;
+      }
+      const fallbackId = foldersState.folders.find(f => f.id !== folderId)?.id;
+      foldersState.folders = foldersState.folders.filter(f => f.id !== folderId);
+      Object.keys(foldersState.savedPlaces).forEach(pid => {
+        if (foldersState.savedPlaces[pid].folderId === folderId) {
+          if (fallbackId) foldersState.savedPlaces[pid].folderId = fallbackId;
+          else delete foldersState.savedPlaces[pid];
+        }
+      });
+      saveFoldersState(foldersState);
+      PLACES = loadPlacesWithin2Km();
+      renderTopSavedFilesBar();
+      renderList();
+      renderFoldersPanel();
+    }
+
+    function filterByFolder(folderId) {
+      const idsInFolder = Object.entries(foldersState.savedPlaces)
+        .filter(([, v]) => v.folderId === folderId)
+        .map(([pid]) => pid);
+      if (idsInFolder.length > 0) {
+        selectPlace(idsInFolder[0], false, true);
+      }
+    }
+
+    function renderTopSavedFilesBar() {
+      const bar = document.getElementById("topSavedFilesBar");
+      if (!bar) return;
+      const savedEntries = Object.entries(foldersState.savedPlaces).filter(([, v]) => {
+        return Boolean(foldersState.folders.find(f => f.id === v.folderId));
+      });
+
+      let html = `<span class="top-saved-label">⭐ 저장된 장소 (${savedEntries.length}):</span>`;
+      if (savedEntries.length === 0) {
+        html += `<span style="font-size:11.5px; color:#64748b;">장소 상세 창에서 [⭐ 저장]을 누르면 이곳에 바로가기 칩이 생깁니다.</span>`;
+      } else {
+        html += savedEntries.map(([pid, entry]) => {
+          const snap = entry.placeSnapshot || findAnyPlaceById(pid);
+          const label = snap ? `${snap.icon || "📍"} ${snap.name}` : pid;
+          const activeClass = activeSavedFilePlaceId === pid ? "active" : "";
+          return `<button type="button" class="saved-file-chip ${activeClass}" onclick="activeSavedFilePlaceId='${pid}'; renderTopSavedFilesBar(); selectPlace('${pid}', false, true);">${label}</button>`;
+        }).join("");
+      }
+      bar.innerHTML = html;
+    }
+
+    function renderFoldersPanel() {
+      const panel = document.getElementById("foldersPanel");
+      if (!panel) return;
+
+      const folderCardsHtml = foldersState.folders.map(f => {
+        const items = Object.entries(foldersState.savedPlaces)
+          .filter(([, v]) => v.folderId === f.id)
+          .map(([pid, v]) => v.placeSnapshot || findAnyPlaceById(pid))
+          .filter(Boolean);
+
+        const chipsHtml = items.length === 0
+          ? `<div style="font-size:11.5px; color:#64748b;">저장된 장소가 없습니다.</div>`
+          : items.map(p => `
+              <button type="button" class="folder-place-chip" onclick="selectPlace('${p.id}', false, true)">
+                <span>${p.icon || "📍"} ${p.name}</span>
+              </button>
+            `).join("");
+
+        return `
+          <div class="folder-card">
+            <div class="folder-card-top">
+              <div class="folder-title-wrap">
+                <span class="folder-dot" style="background:${f.color}"></span>
+                <span>${f.name} (${items.length})</span>
+              </div>
+              <div class="folder-actions">
+                <button type="button" class="folder-mini-btn" onclick="filterByFolder('${f.id}')">지도 보기</button>
+                <button type="button" class="folder-mini-btn" onclick="renameFolder('${f.id}')">이름 변경</button>
+                <button type="button" class="folder-mini-btn danger" onclick="deleteFolder('${f.id}')">삭제</button>
+              </div>
+            </div>
+            <div>${chipsHtml}</div>
+          </div>
+        `;
+      }).join("");
+
+      panel.innerHTML = `
+        <div class="folder-create-box">
+          <div style="font-size:12px; font-weight:700; color:#1e3a8a;">📁 새 폴더 만들기</div>
+          <div class="folder-create-row">
+            <input type="text" id="newFolderNameInput" placeholder="예: 시험기간 카페, 병원·약국" onkeydown="if(event.key==='Enter'){event.preventDefault(); addNewFolder();}" />
+            <input type="color" id="newFolderColorInput" value="#2563eb" title="폴더 색상" style="width:36px; height:32px; border:none; background:transparent; cursor:pointer;" />
+            <button type="button" onclick="addNewFolder()">추가</button>
+          </div>
+        </div>
+        ${folderCardsHtml}
+      `;
     }
 
     const DEFAULT_PLACES = [
-      {
-        id: "hnu-post",
-        name: "한남대학교 우편취급국",
-        shortName: "우편취급국",
-        category: "life",
-        catLabel: "우편·치안·생활",
-        color: "#d97706",
-        icon: "📮",
-        lat: 36.3539,
-        lng: 127.4216,
-        kakaoUrl: "https://kko.to/SZvBLhwy_M",
-        walkLabel: "교내 학생회관 인근",
-        address: "대전광역시 대덕구 한남로 70",
-        hours: "평일 09:00 ~ 18:00 (학기·방학 단축시간 확인)",
-        scenarios: ["campus"],
-        keywords: ["우체국", "우편취급국", "택배", "등기", "소포", "우편", "짐", "도보"],
-        tip: "캠퍼스 안에서 바로 택배·등기·소포를 발송하고 수령할 수 있는 교내 우편취급국입니다.",
-        docs: "⚠️ 주의사항: 등기·소포 수령 시 신분증 또는 학생증 지참, 학기·방학 단축운영 시간 확인. 임시 휴일 혹은 공휴일은 표시되지 않기에 주의하세요.",
-        howTo: "1. 평일 운영시간 내에 교내 우편취급국 창구를 방문합니다.\n2. 택배는 상자 포장 후 접수하고, 등기 수령 시 신분증을 제시합니다."
-      },
-      {
-        id: "hnu-seouipil",
-        name: "한남대학교 56주년기념관 서의필홀",
-        shortName: "서의필홀",
-        category: "lib",
-        catLabel: "도서관·교내",
-        color: "#7c3aed",
-        icon: "🏛️",
-        lat: 36.3548,
-        lng: 127.4209,
-        kakaoUrl: "https://kko.to/yrqpOO_sxS",
-        walkLabel: "교내 56주년기념관",
-        address: "대전광역시 대덕구 한남로 70",
-        hours: "행사·강연 및 건물 개방시간에 따라 운영",
-        scenarios: ["campus"],
-        keywords: ["56주년기념관", "서의필홀", "강당", "특강", "행사", "세미나", "공연"],
-        tip: "한남대학교 56주년기념관 내 대표 강연·학술행사 공간인 서의필홀입니다.",
-        docs: "⚠️ 주의사항: 교내 특강·행사 참석 시 시작 10분 전 입장 및 정숙 유지. 임시 휴일 혹은 공휴일은 표시되지 않기에 주의하세요.",
-        howTo: "1. 56주년기념관으로 이동해 서의필홀 안내 표지를 따라 입장합니다.\n2. 비교과 특강이나 학술행사의 경우 출석 체크 방식을 미리 확인하세요."
-      },
-      {
-        id: "hnu-stadium",
-        name: "한남대학교 종합운동장",
-        shortName: "종합운동장",
-        category: "lib",
-        catLabel: "도서관·교내",
-        color: "#7c3aed",
-        icon: "⚽",
-        lat: 36.3554,
-        lng: 127.4232,
-        kakaoUrl: "https://kko.to/cvEZI2v7yi",
-        walkLabel: "교내 동편",
-        address: "대전광역시 대덕구 한남로 70",
-        hours: "상시 개방 (교내 행사·대관 일정 우선)",
-        scenarios: ["campus"],
-        keywords: ["종합운동장", "운동장", "체육", "축구", "트랙", "축제", "체육대회"],
-        tip: "교내 체육수업, 동아리 스포츠 활동, 대동제 및 체육대회가 열리는 종합운동장입니다.",
-        docs: "⚠️ 주의사항: 교내 공식 행사·대관 일정 우선, 운동 시 운동화 착용. 임시 휴일 혹은 공휴일은 표시되지 않기에 주의하세요.",
-        howTo: "1. 학과·동아리 단체 이용 시 학생처 및 체육시설 대관 절차를 확인합니다.\n2. 개인 러닝·산책 시 교내 행사 여부를 확인 후 이용하세요."
-      },
-      {
-        id: "daejeon-idcc",
-        name: "대전국제개발협력센터",
-        shortName: "국제개발협력센터",
-        category: "admin",
-        catLabel: "행정·공공",
-        color: "#2563eb",
-        icon: "🌐",
-        lat: 36.3544,
-        lng: 127.4202,
-        kakaoUrl: "https://kko.to/NAoKJWH1I6",
-        walkLabel: "한남대 교내",
-        address: "대전광역시 대덕구 한남로 70",
-        hours: "평일 09:00 ~ 18:00",
-        scenarios: ["campus"],
-        keywords: ["국제개발협력", "ODA", "코이카", "KOICA", "해외봉사", "국제", "개발협력"],
-        tip: "KOICA 협력 거점으로, 대학생 대상 ODA 교육, 해외봉사단 설명회 및 국제개발협력 진로 상담을 지원합니다.",
-        docs: "⚠️ 주의사항: 교육·설명회 참가 시 사전 온라인 신청 및 모집 일정 확인. 임시 휴일 혹은 공휴일은 표시되지 않기에 주의하세요.",
-        howTo: "1. 홈페이지 또는 공지사항에서 ODA 정규교육·설명회 일정을 확인합니다.\n2. 해외봉사단 및 국제개발협력 관련 상담이 필요하면 평일 운영시간에 방문·문의합니다."
-      },
-      {
-        id: "hannamro-junction",
-        name: "한남로삼거리",
-        shortName: "한남로삼거리",
-        category: "life",
-        catLabel: "우편·치안·생활",
-        color: "#d97706",
-        icon: "🚦",
-        lat: 36.3514,
-        lng: 127.4206,
-        kakaoUrl: "https://kko.to/YWej7ptMKC",
-        walkLabel: "한남대 정문 인근",
-        address: "대전광역시 대덕구 한남로 1",
-        hours: "24시간 상시 통행",
-        scenarios: ["campus"],
-        keywords: ["한남로삼거리", "삼거리", "정문", "교차로", "길찾기", "약속", "도보"],
-        tip: "한남대학교 정문과 오정동·홍도동 방면 도로가 갈라지는 핵심 교통 기준점입니다.",
-        docs: "⚠️ 주의사항: 차도 무단횡단 금지 및 보행신호 준수. 임시 휴일 혹은 공휴일은 표시되지 않기에 주의하세요.",
-        howTo: "1. 한남대 정문 방면에서 오정동·홍도동·대전역 방면으로 이동할 때 기준 삼거리로 활용합니다."
-      },
-      {
-        id: "hanchon-park",
-        name: "한촌어린이공원",
-        shortName: "한촌어린이공원",
-        category: "life",
-        catLabel: "우편·치안·생활",
-        color: "#d97706",
-        icon: "🌳",
-        lat: 36.3511,
-        lng: 127.4234,
-        kakaoUrl: "https://kko.to/wsTfs8OJRw",
-        walkLabel: "한남대 남측 인근",
-        address: "대전광역시 대덕구 한남로24번길 32",
-        hours: "24시간 개방",
-        scenarios: ["hongdo"],
-        keywords: ["한촌어린이공원", "공원", "쉼터", "산책", "휴식", "도보"],
-        tip: "한남대 인근 주거지 사이에 위치한 소규모 근린 쉼터 공원입니다.",
-        docs: "⚠️ 주의사항: 야간 이용 시 주변 가로등 동선 확인 및 소음 자제. 임시 휴일 혹은 공휴일은 표시되지 않기에 주의하세요.",
-        howTo: "1. 인근 거주민 및 학생들의 가벼운 휴식·산책 공간으로 자유롭게 이용할 수 있습니다."
-      },
       {
         id: "hongdo-lib",
         name: "홍도도서관",
@@ -1731,7 +1572,7 @@
         address: "대전광역시 동구 동산초교로34번길 56",
         hours: "화~금 09:00~22:00 / 토·일 09:00~18:00 (월요일·공휴일 휴관)",
         scenarios: ["hongdo"],
-        keywords: ["홍도도서관", "도서관", "공공도서관", "책", "대출", "열람실", "책이음", "도보"],
+        keywords: ["홍도도서관", "도서관", "공공도서관", "책", "대출", "열람실", "책이음", "공부"],
         tip: "한남대 인근 공공도서관으로, 도서 대출과 열람실 이용 및 책이음 회원증 발급이 가능합니다.",
         docs: "⚠️ 주의사항: 매주 월요일 및 공휴일 휴관, 대출 도서 연체 주의. 임시 휴일 혹은 공휴일은 표시되지 않기에 주의하세요.",
         howTo: "1. 월요일 휴관을 피해 화~일요일 운영시간에 방문합니다.\n2. 신분증을 지참해 안내데스크에서 회원증을 발급받은 뒤 도서를 대출합니다."
@@ -1751,7 +1592,7 @@
         address: "대전광역시 동구 동산초교로34번길 56",
         hours: "평일 09:00 ~ 18:00",
         scenarios: ["hongdo"],
-        keywords: ["홍도동행정복지센터", "주민센터", "행정복지센터", "전입신고", "확정일자", "등본", "초본"],
+        keywords: ["홍도동행정복지센터", "주민센터", "행정복지센터", "전입신고", "확정일자", "등본", "초본", "민원"],
         tip: "홍도동 방면 거주 학생들의 전입신고, 확정일자, 주민등록등·초본 발급 및 생활 민원을 처리하는 행정기관입니다.",
         docs: "⚠️ 주의사항: 점심시간 창구 운영 확인 및 신분증·임대차계약서 원본 지참. 임시 휴일 혹은 공휴일은 표시되지 않기에 주의하세요.",
         howTo: "1. 평일 09:00~18:00 사이에 신분증을 지참해 방문합니다.\n2. 전입신고 및 확정일자는 임대차계약서 원본을 함께 제출해 처리합니다."
@@ -1921,7 +1762,7 @@
         name: "다이소 대전중리본점",
         shortName: "다이소 중리본점",
         category: "life",
-        catLabel: "우편·치안·생활",
+        catLabel: "생활·편의",
         color: "#d97706",
         icon: "🛒",
         lat: 36.3618,
@@ -1931,7 +1772,7 @@
         address: "대전광역시 대덕구 계족로 488",
         hours: "매일 10:00 ~ 22:00 (매장 운영시간 변동 가능)",
         scenarios: ["hongdo"],
-        keywords: ["다이소", "대전중리본점", "중리본점", "생활용품", "자취용품", "문구", "수납"],
+        keywords: ["다이소", "대전중리본점", "중리본점", "생활용품", "자취용품", "문구", "수납", "생필품"],
         tip: "자취·기숙사 생활용품, 수납용품, 문구류, 청소도구 등 일상 소모품을 한 번에 구매하기 좋은 생활용품 매장입니다.",
         docs: "⚠️ 주의사항: 교환·환불 시 영수증 및 미개봉 상태 확인. 임시 휴일 혹은 공휴일은 표시되지 않기에 주의하세요.",
         howTo: "1. 매장 내 층별 안내를 확인해 생활·주방·문구·수납 코너로 이동합니다.\n2. 계산대에서 결제 후 영수증·교환 규정을 확인합니다."
@@ -2011,7 +1852,7 @@
         address: "대전광역시 대덕구 계족로 470",
         hours: "업체 운영시간에 따라 운영",
         scenarios: ["hongdo"],
-        keywords: ["바디플러스", "운동", "헬스", "체형", "피트니스", "휘트니스"],
+        keywords: ["바디플러스", "운동", "헬스", "헬스장", "체형", "피트니스", "휘트니스"],
         tip: "한남대 인근 생활권에서 운동·건강·체형 관리 목적으로 이용할 수 있는 시설입니다.",
         docs: "⚠️ 주의사항: 이용·상담 전 운영시간 및 예약 여부 확인. 임시 휴일 혹은 공휴일은 표시되지 않기에 주의하세요.",
         howTo: "1. 장소 바로가기 링크로 위치와 운영시간을 확인합니다.\n2. 방문 전 상담·이용 가능 여부를 확인하세요."
@@ -2051,7 +1892,7 @@
         address: "대전광역시 대덕구 한남로 21",
         hours: "매장 영업시간에 따라 운영",
         scenarios: ["campus", "hongdo"],
-        keywords: ["몽심", "음식", "맛집", "식사", "외식", "한남대맛집", "밥집", "도보"],
+        keywords: ["몽심", "음식", "맛집", "식사", "외식", "한남대맛집", "밥집", "점심", "저녁"],
         tip: "한남대 인근에서 식사·모임 동선으로 활용할 수 있는 음식점입니다.",
         docs: "⚠️ 주의사항: 피크타임 방문 시 대기 및 영업시간 확인 권장. 임시 휴일 혹은 공휴일은 표시되지 않기에 주의하세요.",
         howTo: "1. 장소 바로가기 링크로 상세 위치와 영업시간을 확인합니다.\n2. 식사·모임 시간에 맞춰 방문합니다."
@@ -2071,7 +1912,7 @@
         address: "대전광역시 대덕구 한남로12번길 12",
         hours: "매장 영업시간에 따라 운영",
         scenarios: ["campus"],
-        keywords: ["도스마스", "도스마스 한남대점", "음식", "부리또", "타코", "멕시칸", "점심", "식사", "도보"],
+        keywords: ["도스마스", "도스마스 한남대점", "음식", "부리또", "타코", "멕시칸", "점심", "식사", "맛집"],
         tip: "한남대학교 인근에서 한 끼 식사나 브리또·타코 메뉴를 즐기기 좋은 음식점입니다.",
         docs: "⚠️ 주의사항: 포장·매장 식사 여부 및 영업시간 확인 권장. 임시 휴일 혹은 공휴일은 표시되지 않기에 주의하세요.",
         howTo: "1. 한남로12번길 인근 매장으로 이동합니다.\n2. 메뉴 선택 후 주문·결제하여 매장 또는 포장으로 이용합니다."
@@ -2091,7 +1932,7 @@
         address: "대전광역시 대덕구 한남로 15",
         hours: "식사 시간대 운영",
         scenarios: ["campus"],
-        keywords: ["집밥", "음식", "한식", "백반", "밥집", "점심", "저녁", "도보"],
+        keywords: ["집밥", "음식", "한식", "백반", "밥집", "점심", "저녁", "식사"],
         tip: "자취생이 집밥 느낌의 식사를 챙길 수 있는 한남대 인근 식사 공간입니다.",
         docs: "⚠️ 주의사항: 점심·저녁 피크타임 방문 시 좌석 확인. 임시 휴일 혹은 공휴일은 표시되지 않기에 주의하세요.",
         howTo: "1. 식사 시간에 맞춰 매장을 방문합니다.\n2. 오늘의 메뉴나 식사 메뉴를 주문해 이용합니다."
@@ -2111,7 +1952,7 @@
         address: "대전광역시 대덕구 한남로 27",
         hours: "매장 영업시간에 따라 운영",
         scenarios: ["campus"],
-        keywords: ["하늘정원", "음식", "식사", "맛집", "모임", "외식", "도보"],
+        keywords: ["하늘정원", "음식", "식사", "맛집", "모임", "외식", "점심"],
         tip: "한남대 인근에서 식사 및 모임 장소로 활용할 수 있는 음식점입니다.",
         docs: "⚠️ 주의사항: 단체·모임 방문 시 사전 예약 또는 운영시간 확인. 임시 휴일 혹은 공휴일은 표시되지 않기에 주의하세요.",
         howTo: "1. 장소 바로가기 링크로 위치를 확인 후 방문합니다.\n2. 메뉴 주문 및 식사 후 이용합니다."
@@ -2131,7 +1972,7 @@
         address: "대전광역시 대덕구 한남로12번길 21",
         hours: "매장 영업시간에 따라 운영",
         scenarios: ["campus"],
-        keywords: ["교반", "교반 본점", "음식", "한식", "덮밥", "밥집", "맛집", "도보"],
+        keywords: ["교반", "교반 본점", "음식", "한식", "덮밥", "밥집", "맛집", "점심", "저녁"],
         tip: "한남로12번길 라인에 위치한 한식 식사 메뉴 중심의 음식점입니다.",
         docs: "⚠️ 주의사항: 점심시간 대기 발생 가능. 임시 휴일 혹은 공휴일은 표시되지 않기에 주의하세요.",
         howTo: "1. 한남로12번길 인근 매장으로 이동합니다.\n2. 원하는 식사 메뉴를 주문해 이용합니다."
@@ -2151,7 +1992,7 @@
         address: "대전광역시 대덕구 한남로12번길 35",
         hours: "카페 영업시간에 따라 운영",
         scenarios: ["campus"],
-        keywords: ["언제나달콤한커피나무", "커피나무", "카페", "커피", "음료", "디저트", "도보"],
+        keywords: ["언제나달콤한커피나무", "커피나무", "카페", "커피", "음료", "디저트", "카공"],
         tip: "한남로12번길 35에 위치한 카페로, 커피와 음료·디저트를 즐기기 좋습니다.",
         docs: "⚠️ 주의사항: 혼잡 시간대 장시간 자리 선점 자제. 임시 휴일 혹은 공휴일은 표시되지 않기에 주의하세요.",
         howTo: "1. 한남로12번길 35 매장을 찾습니다.\n2. 카운터에서 음료·디저트를 주문합니다."
@@ -2171,7 +2012,7 @@
         address: "대전광역시 대덕구 한남로 18",
         hours: "매일 커피·음료 영업시간 운영",
         scenarios: ["campus"],
-        keywords: ["메가MGC커피", "메가커피", "대전한남대점", "카페", "아메리카노", "음료", "테이크아웃", "도보"],
+        keywords: ["메가MGC커피", "메가커피", "대전한남대점", "카페", "아메리카노", "음료", "테이크아웃"],
         tip: "한남대학교 인근에서 가성비 음료와 커피를 빠르게 테이크아웃하기 좋은 카페입니다.",
         docs: "⚠️ 주의사항: 수업 전·후 피크타임 대기 발생 가능, 픽업 번호 확인. 임시 휴일 혹은 공휴일은 표시되지 않기에 주의하세요.",
         howTo: "1. 한남대 인근 매장을 방문합니다.\n2. 매장 키오스크 또는 안내에 따라 음료를 주문하고 수령합니다."
@@ -2191,7 +2032,7 @@
         address: "대전광역시 동구 동서대로 1672",
         hours: "진료과별 상이 (응급·입원 진료 안내 확인)",
         scenarios: ["hongdo"],
-        keywords: ["대전한국병원", "한국병원", "병원", "종합병원", "진료", "응급실", "의료"],
+        keywords: ["대전한국병원", "한국병원", "병원", "종합병원", "진료", "응급실", "의료", "복통", "배아픔", "내과"],
         tip: "동서대로 변에 위치한 종합병원으로, 외래 진료 및 의료 서비스 이용 시 활용할 수 있습니다.",
         docs: "⚠️ 주의사항: 신분증 지참 및 진료과별 접수·야간/응급 운영시간 확인. 임시 휴일 혹은 공휴일은 표시되지 않기에 주의하세요.",
         howTo: "1. 진료과 운영시간과 접수 절차를 먼저 확인합니다.\n2. 신분증을 지참해 원무과 접수 후 해당 진료과에서 진료받습니다."
@@ -2271,7 +2112,7 @@
         address: "대전광역시 동구 동산초교로 41, 2층 201호",
         hours: "의원 진료시간에 따라 운영",
         scenarios: ["hongdo"],
-        keywords: ["조성현가정의학과의원", "조성현가정의학과", "가정의학과", "감기", "진료", "병원", "의료", "도보"],
+        keywords: ["조성현가정의학과의원", "조성현가정의학과", "가정의학과", "감기", "진료", "병원", "의료", "복통", "배아픔", "위장"],
         tip: "홍도동 동산초교로 인근에 위치한 가정의학과의원으로, 일반 진료 및 건강 상담을 이용할 수 있습니다.",
         docs: "⚠️ 주의사항: 신분증 지참 및 진료시간 확인 후 방문. 임시 휴일 혹은 공휴일은 표시되지 않기에 주의하세요.",
         howTo: "1. 진료시간을 확인 후 동산초교로 41 건물 2층 201호로 방문합니다.\n2. 접수 후 진료를 받습니다."
@@ -2291,7 +2132,7 @@
         address: "대전광역시 대덕구 동산초교로 82",
         hours: "운영시간 확인 후 방문",
         scenarios: ["hongdo"],
-        keywords: ["오정북카페", "북카페", "카페", "책", "독서", "휴식", "공간", "도보"],
+        keywords: ["오정북카페", "북카페", "카페", "책", "독서", "휴식", "공간", "공부", "카공"],
         tip: "동산초교로 82에 위치한 북카페 공간으로, 책과 함께 차분한 시간을 보내기 좋습니다.",
         docs: "⚠️ 주의사항: 운영시간 및 이용 규칙 확인 후 방문. 임시 휴일 혹은 공휴일은 표시되지 않기에 주의하세요.",
         howTo: "1. 동산초교로 82 위치로 이동합니다.\n2. 현장 안내에 따라 좌석 및 공간을 이용합니다."
@@ -2331,7 +2172,7 @@
         address: "대전광역시 대덕구 한남로 70",
         hours: "학기·방학 및 열람실별 운영시간 적용",
         scenarios: ["campus"],
-        keywords: ["한남대학교 중앙도서관", "한남대 중앙도서관", "중앙도서관", "도서관", "열람실", "대출", "공부", "도보"],
+        keywords: ["한남대학교 중앙도서관", "한남대 중앙도서관", "중앙도서관", "도서관", "열람실", "대출", "공부", "책"],
         tip: "한남대학교 학생들의 핵심 학습·자료 열람 및 도서 대출 공간인 중앙도서관입니다.",
         docs: "⚠️ 주의사항: 모바일 학생증 또는 학생증 필수, 열람실 정숙 및 반납일 준수. 임시 휴일 혹은 공휴일은 표시되지 않기에 주의하세요.",
         howTo: "1. 중앙도서관 출입 시 모바일 학생증 또는 학생증을 준비합니다.\n2. 도서 검색 후 서가에서 찾거나 열람실 좌석을 배정받아 이용합니다."
@@ -2351,7 +2192,7 @@
         address: "대전광역시 대덕구 한남로 35 2층",
         hours: "매장 운영시간에 따라 운영",
         scenarios: ["campus"],
-        keywords: ["DS휘트니스", "DS휘트니스 한남대점", "헬스", "헬스장", "운동", "휘트니스", "피트니스", "PT", "도보"],
+        keywords: ["DS휘트니스", "DS휘트니스 한남대점", "헬스", "헬스장", "운동", "휘트니스", "피트니스", "PT"],
         tip: "한남로 35 2층에 위치한 피트니스 센터로, 학교 인근에서 웨이트·유산소 운동을 하기 좋습니다.",
         docs: "⚠️ 주의사항: 실내 전용 운동화 착용 및 기구 사용 후 수건 닦기. 임시 휴일 혹은 공휴일은 표시되지 않기에 주의하세요.",
         howTo: "1. 대전광역시 대덕구 한남로 35 건물 2층으로 올라갑니다.\n2. 회원 등록 또는 일일권·상담 안내를 받은 뒤 운동 시설을 이용합니다."
@@ -2371,7 +2212,7 @@
         address: "대전광역시 대덕구 한남로 14",
         hours: "매장 운영시간에 따라 운영",
         scenarios: ["campus"],
-        keywords: ["한남헬스", "헬스", "헬스장", "운동", "웨이트", "피트니스", "도보"],
+        keywords: ["한남헬스", "헬스", "헬스장", "운동", "웨이트", "피트니스"],
         tip: "한남대학교 인근 생활권에서 접근하기 좋은 헬스장입니다.",
         docs: "⚠️ 주의사항: 실내 전용 운동화 착용 및 운영시간 확인. 임시 휴일 혹은 공휴일은 표시되지 않기에 주의하세요.",
         howTo: "1. 장소 바로가기 링크로 상세 위치와 운영시간을 확인합니다.\n2. 이용권 등록 후 실내 운동화를 착용하고 이용합니다."
@@ -2411,7 +2252,7 @@
         address: "대전광역시 대덕구 한남로24번길 18",
         hours: "매장 운영시간에 따라 운영",
         scenarios: ["hongdo"],
-        keywords: ["더바디짐", "헬스", "헬스장", "운동", "PT", "바디짐", "피트니스", "도보"],
+        keywords: ["더바디짐", "헬스", "헬스장", "운동", "PT", "바디짐", "피트니스"],
         tip: "한남대 인근 주거 생활권에서 이용할 수 있는 피트니스 짐입니다.",
         docs: "⚠️ 주의사항: 실내 운동화 착용 및 상담·영업시간 사전 확인. 임시 휴일 혹은 공휴일은 표시되지 않기에 주의하세요.",
         howTo: "1. 장소 바로가기 링크에서 영업시간과 상담 가능 시간을 확인합니다.\n2. 방문 상담 또는 회원 등록 후 이용합니다."
@@ -2507,8 +2348,8 @@
       }, 220);
     }
 
-    async function queryKakaoLocalInfo(place, restKey) {
-      const authHeader = `KakaoAK ${restKey}`;
+    async function queryKakaoLocalInfo(place, localKey) {
+      const authHeader = `KakaoAK ${localKey}`;
       const keywordUrl = `https://dapi.kakao.com/v2/local/search/keyword.json?query=${encodeURIComponent(place.name)}&x=${HNU_CENTER.lng}&y=${HNU_CENTER.lat}&radius=${MAX_DISTANCE_METERS}`;
 
       const res = await fetch(keywordUrl, {
@@ -2522,6 +2363,7 @@
             lat: Number(parseFloat(doc.y).toFixed(6)),
             lng: Number(parseFloat(doc.x).toFixed(6)),
             address: doc.road_address_name || doc.address_name || place.address,
+            phone: doc.phone || "",
             categoryGroupCode: doc.category_group_code || "",
             categoryName: doc.category_name || ""
           };
@@ -2541,6 +2383,7 @@
               lat: Number(parseFloat(adoc.y).toFixed(6)),
               lng: Number(parseFloat(adoc.x).toFixed(6)),
               address: adoc.road_address?.address_name || adoc.address_name || place.address,
+              phone: "",
               categoryGroupCode: "",
               categoryName: ""
             };
@@ -2551,7 +2394,7 @@
     }
 
     async function searchUnregisteredPlacesViaKakao(queryText, limit = 5) {
-      const cleanKey = (KAKAO_REST_API_KEY || "").trim().replace(/^KakaoAK\s+/i, "");
+      const cleanKey = (KAKAO_REST_API_KEY || "2a83a83d00cdc640da6c724f4bf1e4c1").trim().replace(/^KakaoAK\s+/i, "");
       const q = (queryText || "").trim();
       if (!cleanKey || !q) return [];
 
@@ -2564,6 +2407,8 @@
           categoryCode = "PM9";
         } else if (/병원|의원|안과|치과|한의원|산부인과|내과|외과|소아과/.test(q) && !/약국/.test(q)) {
           categoryCode = "HP8";
+        } else if (/카페|커피/.test(q) && !/음식|맛집|밥/.test(q)) {
+          categoryCode = "CE7";
         }
 
         if (categoryCode) {
@@ -2616,12 +2461,13 @@
             icon: meta.icon,
             lat,
             lng,
+            phone: doc.phone || "",
             kakaoUrl: doc.place_url || `https://map.kakao.com/link/search/${encodeURIComponent(doc.place_name)}`,
             walkLabel: "미저장 검색 장소",
             address: doc.road_address_name || doc.address_name || "한남대 인근",
             hours: doc.phone ? `문의: ${doc.phone}` : "영업시간은 지도 링크에서 확인",
             scenarios: ["campus", "hongdo"],
-            keywords: [doc.place_name, doc.category_name, meta.catLabel, q, "도보"].filter(Boolean),
+            keywords: [doc.place_name, doc.category_name, meta.catLabel, q].filter(Boolean),
             tip: appendReservationTip(`${doc.category_name || meta.catLabel} · 우측 상단 [⭐ 저장]을 누르면 폴더에 저장되고 지도에 핀이 고정됩니다.`),
             docs: appendHolidayNotice("⚠️ 주의사항: 저장 전 미등록 장소로, [⭐ 저장] 버튼을 누르면 지도에 고정됩니다. 방문 전 운영시간을 확인하세요."),
             howTo: "1. 우측 상단 [⭐ 저장] 버튼으로 원하는 폴더에 저장하면 지도에 핀이 고정됩니다.\n2. 지도 링크 또는 길찾기로 상세 위치를 확인하세요.",
@@ -2642,8 +2488,116 @@
       }
     }
 
-    async function syncPlacesWithKakaoRestApi() {
-      const cleanKey = (KAKAO_REST_API_KEY || "").trim().replace(/^KakaoAK\s+/i, "");
+    async function enrichAiReplyWithPlaces(aiText, fallbackQuery = "") {
+      const cleanKey = (KAKAO_REST_API_KEY || "2a83a83d00cdc640da6c724f4bf1e4c1").trim().replace(/^KakaoAK\s+/i, "");
+      if (!cleanKey) return [];
+
+      const candidates = [];
+
+      [...(aiText || "").matchAll(/\*\*([^*]{2,30})\*\*/g)].forEach(m => {
+        const val = m[1].trim();
+        if (!/주의사항|이용\s*팁|예약|공휴일|준비물|추천|진료과|약국|도서관|카페|헬스|행정|방법|안내/.test(val)) {
+          candidates.push(val);
+        }
+      });
+
+      [...(aiText || "").matchAll(/['「\[]([가-힣A-Za-z0-9\s]{2,26})['」\]]/g)].forEach(m => {
+        const val = m[1].trim();
+        if (!/주의사항|이용\s*팁|예약|공휴일|저장|내\s*폴더|일정\s*캘린더/.test(val)) {
+          candidates.push(val);
+        }
+      });
+
+      [...PLACES, ...discoveredUnregisteredPlaces].forEach(p => {
+        if ((aiText || "").includes(p.name)) {
+          candidates.push(p.name);
+        }
+      });
+
+      if (candidates.length === 0 && fallbackQuery) {
+        candidates.push(fallbackQuery);
+      }
+
+      const uniqueQueries = [...new Set(candidates)].slice(0, 4);
+      const origin = getOriginPoint();
+
+      const fetched = await Promise.all(
+        uniqueQueries.map(async (q) => {
+          try {
+            const url = `https://dapi.kakao.com/v2/local/search/keyword.json?query=${encodeURIComponent(q)}&x=${origin.lng}&y=${origin.lat}&radius=${MAX_DISTANCE_METERS}&size=1`;
+            const res = await fetch(url, {
+              headers: { Authorization: `KakaoAK ${cleanKey}` }
+            });
+            if (!res.ok) return null;
+            const data = await res.json();
+            const doc = data.documents?.[0];
+            if (!doc) return null;
+
+            const lat = Number(parseFloat(doc.y).toFixed(6));
+            const lng = Number(parseFloat(doc.x).toFixed(6));
+            const hnuDist = getDistanceMeters(HNU_CENTER.lat, HNU_CENTER.lng, lat, lng);
+            if (hnuDist >= MAX_DISTANCE_METERS) return null;
+
+            const existing = [...PLACES, ...discoveredUnregisteredPlaces].find(p =>
+              p.name.replace(/\s+/g, "") === (doc.place_name || "").replace(/\s+/g, "") ||
+              getDistanceMeters(p.lat, p.lng, lat, lng) < 25
+            );
+            if (existing) {
+              if (doc.phone && !existing.phone) existing.phone = doc.phone;
+              if (doc.road_address_name) existing.address = doc.road_address_name;
+              return existing;
+            }
+
+            const catKey = mapKakaoCategoryToAppCategory(doc.category_group_code, doc.category_name, "life");
+            const meta = CATEGORY_META[catKey] || CATEGORY_META.life;
+            const placeId = `kakao-ai-${doc.id || `${lat}_${lng}`}`;
+            const originMeters = getDistanceMeters(origin.lat, origin.lng, lat, lng);
+
+            const placeObj = {
+              id: placeId,
+              name: doc.place_name,
+              shortName: doc.place_name.slice(0, 8),
+              category: catKey,
+              catLabel: meta.catLabel,
+              color: meta.color,
+              icon: meta.icon,
+              lat,
+              lng,
+              phone: doc.phone || "",
+              kakaoUrl: doc.place_url || `https://map.kakao.com/link/search/${encodeURIComponent(doc.place_name)}`,
+              walkLabel: "조회 장소",
+              address: doc.road_address_name || doc.address_name || "한남대 인근",
+              hours: doc.phone ? `문의: ${doc.phone}` : "영업시간은 지도 링크에서 확인",
+              scenarios: ["campus", "hongdo"],
+              keywords: [doc.place_name, doc.category_name, meta.catLabel, q].filter(Boolean),
+              tip: appendReservationTip(`${doc.category_name || meta.catLabel} · 한남대 2km 이내 장소입니다.`),
+              docs: appendHolidayNotice("⚠️ 주의사항: 방문 전 운영시간 및 휴무 여부를 확인하세요."),
+              howTo: "1. 지도 링크 또는 길찾기로 상세 위치를 확인합니다.\n2. [⭐ 저장] 버튼으로 원하는 폴더에 저장할 수 있습니다.",
+              distance: `${origin.label} ${formatDistMeters(originMeters)}`,
+              isDynamic: true,
+              isPinnedByUser: false
+            };
+
+            const idx = discoveredUnregisteredPlaces.findIndex(d => d.id === placeId);
+            if (idx >= 0) discoveredUnregisteredPlaces[idx] = placeObj;
+            else discoveredUnregisteredPlaces.push(placeObj);
+
+            return placeObj;
+          } catch (_) {
+            return null;
+          }
+        })
+      );
+
+      const dedup = new Map();
+      fetched.filter(Boolean).forEach(p => {
+        if (!dedup.has(p.id)) dedup.set(p.id, p);
+      });
+      return Array.from(dedup.values()).slice(0, 4);
+    }
+
+    async function syncPlacesWithKakaoLocal() {
+      const cleanKey = (KAKAO_REST_API_KEY || "2a83a83d00cdc640da6c724f4bf1e4c1").trim().replace(/^KakaoAK\s+/i, "");
       if (!cleanKey) return;
 
       const savedCoords = getMergedSavedCoords();
@@ -2658,9 +2612,8 @@
                 basePlace.lng = found.lng;
               }
             }
-            if (found.address) {
-              basePlace.address = found.address;
-            }
+            if (found.address) basePlace.address = found.address;
+            if (found.phone) basePlace.phone = found.phone;
             const unifiedCat = mapKakaoCategoryToAppCategory(
               found.categoryGroupCode,
               found.categoryName,
@@ -2751,7 +2704,7 @@
       let walkMinutes = Math.max(1, walkMeters / 80);
       let sourceLabel = `${origin.label} 기준 실거리 환산`;
 
-      const cleanKey = (KAKAO_REST_API_KEY || "").trim().replace(/^KakaoAK\s+/i, "");
+      const cleanKey = (KAKAO_REST_API_KEY || "2a83a83d00cdc640da6c724f4bf1e4c1").trim().replace(/^KakaoAK\s+/i, "");
       if (cleanKey) {
         try {
           const url = `https://apis-navi.kakaomobility.com/v1/directions?origin=${origin.lng},${origin.lat}&destination=${place.lng},${place.lat}&priority=RECOMMEND`;
@@ -2808,6 +2761,7 @@
       });
       radiusCircle.setMap(map);
 
+      syncBotVisuals();
       document.getElementById('allCountChip').textContent = PLACES.length;
       document.getElementById('folderCountSpan').textContent = foldersState.folders.length;
       renderTopSavedFilesBar();
@@ -2816,7 +2770,7 @@
       renderFoldersPanel();
       initBotGreeting();
       locateUser(false);
-      syncPlacesWithKakaoRestApi();
+      syncPlacesWithKakaoLocal();
     });
 
     function resetCenter() {
@@ -2874,7 +2828,7 @@
       const listPanel = document.getElementById('listPanel');
 
       if (filtered.length === 0) {
-        listPanel.innerHTML = `<p style="text-align:center; color:#64748b; padding:30px 10px; font-size:13px;">조건과 일치하는 저장·등록 장소가 없습니다.<br>미등록 장소는 검색창이나 AI 챗봇에서 조회 후 [⭐ 저장]으로 핀을 고정해 보세요.</p>`;
+        listPanel.innerHTML = `<p style="text-align:center; color:#64748b; padding:30px 10px; font-size:13px;">조건과 일치하는 저장·등록 장소가 없습니다.<br>미등록 장소는 검색창이나 동네 도우미에서 조회 후 [⭐ 저장]으로 핀을 고정해 보세요.</p>`;
       } else {
         listPanel.innerHTML = filtered.map(p => `
           <div class="place-card ${selectedPlaceId === p.id ? 'selected' : ''}" onclick="selectPlace('${p.id}')">
@@ -3235,16 +3189,27 @@
         closeDrawer();
         win.classList.add('open');
         launcher.style.display = 'none';
+        setBotMood("happy", 1800);
         setTimeout(() => document.getElementById('botInput').focus(), 100);
       } else {
         win.classList.remove('open');
         launcher.style.display = 'inline-flex';
+        setBotMood("idle", 0);
       }
+    }
+
+    function resetBotChat() {
+      const box = document.getElementById('botMsgs');
+      if (!box) return;
+      box.innerHTML = "";
+      setBotMood("happy", 1600);
+      initBotGreeting();
     }
 
     async function showHowToInBot(placeId) {
       const place = findAnyPlaceById(placeId);
       if (!place) return;
+      setBotMood("happy", 1800);
       const walkInfo = await getRealtimeWalkInfo(place);
       appendBotMessage(
         `[${place.name} · ${place.catLabel}]\n📍 ${place.address}\n${walkInfo.walkText}\n${appendHolidayNotice(place.docs)}\n\n${appendReservationTip(place.howTo || '')}`,
@@ -3258,40 +3223,203 @@
       const row = document.createElement('div');
       row.className = `msg-row ${sender}`;
 
-      const bubble = document.createElement('div');
-      bubble.className = 'msg-bubble';
-      bubble.textContent = text;
-      row.appendChild(bubble);
+      if (sender === "user") {
+        const bubble = document.createElement('div');
+        bubble.className = 'msg-bubble';
+        bubble.textContent = text;
+        row.appendChild(bubble);
+      } else {
+        const turnWrap = document.createElement('div');
+        turnWrap.className = 'bot-turn-wrap';
 
-      recommendations.forEach(place => {
-        const card = document.createElement('div');
-        card.className = 'rec-card';
-        const placeUrl = place.kakaoUrl || `https://map.kakao.com/link/to/${encodeURIComponent(place.name)},${place.lat},${place.lng}`;
-        const folder = getFolderForPlace(place.id);
-        card.innerHTML = `
-          <div class="rec-card-top">
-            <div class="rec-name">${place.icon || '📍'} ${place.name} · <span style="color:#1e40af;">${place.catLabel}</span> ${place.isDynamic && !folder ? '<span class="live-badge">미저장</span>' : ''}</div>
-            <button type="button" class="rec-save-btn ${folder ? 'saved' : ''}" onclick="handleSaveButtonClick('${place.id}')">${folder ? `📁 ${folder.name} (해제)` : '⭐ 저장'}</button>
-          </div>
-          <div class="rec-meta">📍 ${place.distance} · ${place.address || ''}</div>
-          <div class="rec-actions">
-            <button type="button" class="rec-btn rec-go" onclick="selectPlace('${place.id}', true)">정보·위치</button>
-            <button type="button" class="rec-btn rec-how" onclick="showHowToInBot('${place.id}')">하는 법</button>
-            <a class="rec-btn rec-map" href="${placeUrl}" target="_blank" rel="noopener">지도 링크</a>
-          </div>
-        `;
-        row.appendChild(card);
-      });
+        const avatar = document.createElement('span');
+        avatar.className = 'bot-avatar-badge';
+        avatar.innerHTML = renderRobotSvg(currentBotMood === "thinking" ? "happy" : currentBotMood);
+
+        const turnBody = document.createElement('div');
+        turnBody.className = 'bot-turn-body';
+
+        const bubble = document.createElement('div');
+        bubble.className = 'msg-bubble';
+        bubble.textContent = text;
+        turnBody.appendChild(bubble);
+
+        recommendations.forEach(place => {
+          const card = document.createElement('div');
+          card.className = 'rec-card';
+          const placeUrl = place.kakaoUrl || `https://map.kakao.com/link/to/${encodeURIComponent(place.name)},${place.lat},${place.lng}`;
+          const folder = getFolderForPlace(place.id);
+          const phoneInfo = place.phone ? ` · ☎️ ${place.phone}` : "";
+          card.innerHTML = `
+            <div class="rec-card-top">
+              <div class="rec-name">${place.icon || '📍'} ${place.name} · <span style="color:#1e40af;">${place.catLabel}</span> ${place.isDynamic && !folder ? '<span class="live-badge">미저장</span>' : ''}</div>
+              <button type="button" class="rec-save-btn ${folder ? 'saved' : ''}" onclick="handleSaveButtonClick('${place.id}')">${folder ? `📁 ${folder.name} (해제)` : '⭐ 저장'}</button>
+            </div>
+            <div class="rec-meta">📍 ${place.distance} · ${place.address || ''}${phoneInfo}</div>
+            <div class="rec-actions">
+              <button type="button" class="rec-btn rec-go" onclick="selectPlace('${place.id}', true)">정보·위치</button>
+              <button type="button" class="rec-btn rec-how" onclick="showHowToInBot('${place.id}')">하는 법</button>
+              <a class="rec-btn rec-map" href="${placeUrl}" target="_blank" rel="noopener">지도 링크</a>
+            </div>
+          `;
+          turnBody.appendChild(card);
+        });
+
+        turnWrap.appendChild(avatar);
+        turnWrap.appendChild(turnBody);
+        row.appendChild(turnWrap);
+      }
 
       box.appendChild(row);
       box.scrollTop = box.scrollHeight;
       return row;
     }
 
+    function appendBotTypingIndicator() {
+      const box = document.getElementById('botMsgs');
+      const row = document.createElement('div');
+      row.className = 'msg-row bot';
+      row.innerHTML = `
+        <div class="bot-turn-wrap">
+          <span class="bot-avatar-badge">${renderRobotSvg("thinking")}</span>
+          <div class="bot-turn-body">
+            <div class="typing-dots"><span></span><span></span><span></span></div>
+          </div>
+        </div>
+      `;
+      box.appendChild(row);
+      box.scrollTop = box.scrollHeight;
+      return row;
+    }
+
+    function classifyMultiDomainIntent(text) {
+      const q = (text || "").toLowerCase();
+
+      if (/배가\s*아|복통|속이\s*쓰|속쓰림|체했|소화|설사|위장|구토|메스꺼/.test(q)) {
+        return {
+          domain: "health",
+          deptKeywords: ["가정의학과", "내과", "종합병원"],
+          needPharmacy: true,
+          guide:
+            "🩺 건강·증상 맞춤 안내 (복통·소화불량)\n" +
+            "• 추천 진료과: 가정의학과 또는 내과 (고열·심한 통증 시 종합병원 권장)\n" +
+            "• 약국 상담 가능 일반의약품: 소화효소제(더부룩함), 제산제(속쓰림), 진경제(쥐어짜는 복통), 지사제·정장제(설사)"
+        };
+      }
+      if (/머리\s*아|두통|열이\s*나|감기|기침|목이\s*아|콧물|몸살|오한|눈이\s*아|충혈|상처|베였|삐었|아파|진료|약국|병원/.test(q)) {
+        const isEye = /눈|안과|시력|충혈/.test(q);
+        const isSurg = /상처|베였|삐었|외과/.test(q);
+        return {
+          domain: "health",
+          deptKeywords: isEye ? ["안과"] : isSurg ? ["외과", "종합병원"] : ["가정의학과", "내과", "종합병원"],
+          needPharmacy: true,
+          guide: isEye
+            ? "🩺 건강·안과 안내\n• 추천 진료과: 안과 (**성모눈빛안과의원** 등)\n• 약국 상담 가능 일반의약품: 일회용 인공눈물, 점안액"
+            : isSurg
+            ? "🩺 건강·외상 안내\n• 추천 진료과: 외과 (**서울외과의원** 등)\n• 약국 상담 가능 일반의약품: 소독약, 습윤밴드, 연고, 파스"
+            : "🩺 건강·의료 안내\n• 추천 진료과: 가정의학과·내과 또는 종합병원\n• 약국 상담 가능 일반의약품: 해열진통제, 종합감기약 등 증상별 일반의약품"
+        };
+      }
+
+      if (/전입신고|확정일자|등본|초본|주민센터|행정복지센터|민원|우체국|택배|등기|소포|지구대|경찰|분실물|다이소|자취|생필품|생활용품/.test(q)) {
+        return {
+          domain: "admin_life",
+          categories: ["admin", "life"],
+          guide:
+            "🏛️ 행정·자취 생활 안내\n" +
+            "• 전입신고·확정일자·등초본: **홍도동행정복지센터** (신분증·임대차계약서 원본 지참)\n" +
+            "• 택배·등기·우편: **대전오정동우체국**\n" +
+            "• 자취·생활용품 구매: **다이소 대전중리본점** / 치안·분실물: **중리지구대**"
+        };
+      }
+
+      if (/점심|저녁|밥|식사|맛집|부리또|한식|카페|커피|카공|디저트|헬스|운동|필라테스|피트니스|운동장/.test(q)) {
+        const wantsCafe = /카페|커피|카공|디저트/.test(q);
+        const wantsFit = /헬스|운동|필라테스|피트니스|운동장/.test(q);
+        return {
+          domain: "lifestyle",
+          categories: wantsCafe ? ["cafe"] : wantsFit ? ["fitness", "lib"] : ["food", "cafe"],
+          guide: wantsCafe
+            ? "☕ 한남대 인근 카페·카공 공간 추천\n• **언제나달콤한커피나무**, **오정북카페**, **메가MGC커피 대전한남대점** 등을 이용할 수 있습니다."
+            : wantsFit
+            ? "💪 한남대 인근 운동·헬스 공간 추천\n• **DS휘트니스 한남대점**, **한남헬스**, **JJ휘트니스앤필라테스**, **더바디짐**을 이용할 수 있습니다."
+            : "🍽️ 한남대 인근 식사·카페 추천\n• **도스마스 한남대점**, **교반 본점**, **집밥**, **몽심** 등 도보 이동이 편한 식사·카페 공간입니다."
+        };
+      }
+
+      if (/도서관|책|열람실|공부|대출|봉사|1365|멘토링|아동센터|복지|특강/.test(q)) {
+        const wantsVol = /봉사|1365|멘토링|아동센터|복지|시니어|주간보호/.test(q);
+        return {
+          domain: "study_welfare",
+          categories: wantsVol ? ["welfare"] : ["lib"],
+          guide: wantsVol
+            ? "🤝 대덕구·홍도동 자원봉사 및 복지기관 안내\n• 1365 봉사 실적 연계는 **대덕구자원봉사센터**, 아동 멘토링은 **홍도지역아동센터** 등을 활용할 수 있습니다."
+            : "📚 도서관·교내 학습 공간 안내\n• 교내 학습은 **한남대학교 중앙도서관**, 지역 공공도서관 대출·열람은 **홍도도서관**(월요일 휴관)을 추천합니다."
+        };
+      }
+
+      return { domain: "general", categories: [], guide: "" };
+    }
+
+    async function callAI(userPrompt, candidatePlaces) {
+      const cleanKey = (GEMINI_API_KEY || "").trim();
+      if (!cleanKey) return null;
+
+      const placeContext = candidatePlaces
+        .slice(0, 12)
+        .map(p => `- ${p.name} [${p.catLabel}] | 주소: ${p.address} | 거리: ${p.distance} | 운영: ${p.hours}`)
+        .join("\n");
+
+      const systemPrompt = `
+너는 '한남대학교 근처 동네 주민 서비스'의 생활·캠퍼스 도우미다.
+사용자의 다양한 일상 질문(행정·전입신고·우편, 맛집·카페·운동 추천, 도서관·봉사활동 안내, 건강 증상별 진료과·약국 안내)을 해결해 준다.
+
+[답변 원칙]
+1. 질문 의도에 맞춰 핵심 답변을 깔끔한 불릿 포인트로 정리한다.
+2. 추천하는 구체적 장소나 기관 이름은 반드시 **장소명**처럼 굵게 표기한다.
+3. 답변 끝에는 반드시 아래 안내를 포함한다:
+   - ${RESERVATION_TIP}
+   - ${HOLIDAY_NOTICE}
+4. 불필요한 인사말을 길게 쓰지 말고 바로 핵심 내용부터 간결하게 한국어로 답한다.
+
+[한남대 2km 이내 참고 장소 목록]
+${placeContext}
+`.trim();
+
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(GEMINI_MODEL)}:generateContent?key=${encodeURIComponent(cleanKey)}`;
+
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          systemInstruction: {
+            parts: [{ text: systemPrompt }]
+          },
+          contents: [
+            {
+              role: "user",
+              parts: [{ text: userPrompt }]
+            }
+          ],
+          generationConfig: {
+            temperature: 0.45,
+            maxOutputTokens: 650
+          }
+        })
+      });
+
+      if (!res.ok) {
+        throw new Error(`Gemini HTTP ${res.status}`);
+      }
+
+      const data = await res.json();
+      return data.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || null;
+    }
+
     function findPlacesLocal(query) {
       const raw = (query || "").toLowerCase();
       const q = raw.replace(/\s+/g, "");
-      const words = raw.split(/[\s,?.!~]+/).filter(w => w.length >= 2);
+      const words = raw.split(/[\s,?.!~·]+/).filter(w => w.length >= 2);
       const pool = [...PLACES, ...discoveredUnregisteredPlaces];
 
       const wantsPharmacy = q.includes("약국");
@@ -3331,107 +3459,244 @@
       })
       .filter(item => item.score > 0)
       .sort((a, b) => b.score - a.score)
-      .slice(0, 3)
+      .slice(0, 4)
       .map(item => item.place);
+    }
+
+    async function formatPlaceSummaryLines(places) {
+      if (!places || places.length === 0) return "";
+      const lines = await Promise.all(
+        places.map(async (p, idx) => {
+          const walk = await getRealtimeWalkInfo(p);
+          const phonePart = p.phone ? ` · ☎️ ${p.phone}` : "";
+          return `${idx + 1}. ${p.name} [${p.catLabel}]\n   📍 ${p.address} (${p.distance} · ${walk.walkText}${phonePart})`;
+        })
+      );
+      return `\n\n📌 한남대 2km 이내 장소 상세 정보\n${lines.join("\n")}`;
     }
 
     async function sendBotPrompt(text) {
       const clean = text.trim();
       if (!clean) return;
+
+      const sendBtn = document.getElementById('botSendBtn');
+      if (sendBtn) sendBtn.disabled = true;
+
       appendBotMessage(clean, "user");
+      setBotMood("thinking", 0);
 
-      const lower = clean.toLowerCase();
+      try {
+        const lower = clean.toLowerCase();
 
-      if (lower.includes("주의사항")) {
-        const targetPlace = selectedPlaceId ? findAnyPlaceById(selectedPlaceId) : null;
-        if (targetPlace && targetPlace.docs) {
-          appendBotMessage(
-            `⚠️ [${targetPlace.name}] 주의사항\n${appendHolidayNotice(targetPlace.docs)}\n⏰ 운영: ${targetPlace.hours}`,
-            "bot",
-            [targetPlace]
-          );
-        } else {
-          appendBotMessage(
-            `⚠️ 한남대 2km 이내 이용 주의사항\n1. 공공기관·행정복지센터·우체국 이용 시 신분증(등본·전입신고는 임대차계약서 원본)을 꼭 지참하세요.\n2. 도서관은 휴관일·대출 반납일을 확인하고, 의료기관은 진료과별 운영시간과 휴진일을 사전 확인하세요.\n3. 미등록 장소는 [⭐ 저장] 버튼을 눌러 폴더에 저장해야 지도에 핀이 고정됩니다.\n4. ${HOLIDAY_NOTICE}`,
-            "bot"
-          );
+        if (lower.includes("주의사항")) {
+          const targetPlace = selectedPlaceId ? findAnyPlaceById(selectedPlaceId) : null;
+          setBotMood("happy", 2000);
+          if (targetPlace && targetPlace.docs) {
+            appendBotMessage(
+              `⚠️ [${targetPlace.name}] 이용 주의사항\n${appendHolidayNotice(targetPlace.docs)}\n⏰ 운영: ${targetPlace.hours}`,
+              "bot",
+              [targetPlace]
+            );
+          } else {
+            appendBotMessage(
+              `⚠️ 한남대 2km 이내 이용 주의사항\n• 행정·우편 기관 방문 시 신분증(전입신고·확정일자는 임대차계약서 원본)을 지참하세요.\n• 도서관은 휴관일과 반납일을 확인하고, 병·의원은 진료과별 점심시간·휴진일을 먼저 확인하세요.\n• 미저장 검색 장소는 [⭐ 저장] 버튼을 눌러 폴더에 저장해야 지도에 핀이 고정됩니다.\n• ${HOLIDAY_NOTICE}`,
+              "bot"
+            );
+          }
+          return;
         }
-        return;
-      }
 
-      if (lower.includes("이용 팁") || lower === "팁") {
-        const targetPlace = selectedPlaceId ? findAnyPlaceById(selectedPlaceId) : null;
-        if (targetPlace) {
-          const walkInfo = await getRealtimeWalkInfo(targetPlace);
-          appendBotMessage(
-            `💡 [${targetPlace.name}] 이용 팁\n${appendReservationTip(targetPlace.tip)}\n${walkInfo.walkText}\n\n📌 이용 방법:\n${appendReservationTip(targetPlace.howTo || '')}`,
-            "bot",
-            [targetPlace]
-          );
-        } else {
-          const samplePlaces = PLACES.filter(p => ["hnu-central-library", "ds-fitness-hnu", "hongdo-lib"].includes(p.id)).slice(0, 3);
-          appendBotMessage(
-            `💡 한남대 2km 이내 생활·학습 이용 팁\n1. 상단 필터 바의 저장 파일(폴더 색상 칩)을 좌·우로 드래그해 자주 가는 장소를 빠르게 열 수 있습니다.\n2. [일정 캘린더] 탭에서 날짜별 할 일과 장소를 연결하면 자동 저장됩니다.\n3. 원하는 장소명이나 '주변 병원', '주변 약국'을 입력하면 거리와 이용 팁을 바로 안내합니다.\n${RESERVATION_TIP}`,
-            "bot",
-            samplePlaces
-          );
+        if (lower.includes("이용 팁") || lower === "팁") {
+          const targetPlace = selectedPlaceId ? findAnyPlaceById(selectedPlaceId) : null;
+          setBotMood("happy", 2000);
+          if (targetPlace) {
+            const walkInfo = await getRealtimeWalkInfo(targetPlace);
+            appendBotMessage(
+              `💡 [${targetPlace.name}] 이용 팁\n${appendReservationTip(targetPlace.tip)}\n${walkInfo.walkText}\n\n📌 이용 방법:\n${appendReservationTip(targetPlace.howTo || '')}`,
+              "bot",
+              [targetPlace]
+            );
+          } else {
+            const samplePlaces = PLACES.filter(p => ["hnu-central-library", "hongdo-center", "dosmas-hnu"].includes(p.id)).slice(0, 3);
+            appendBotMessage(
+              `💡 한남대 동네 생활 서비스 활용 팁\n• [내 폴더]에 단골 식당·도서관·헬스장을 색상별로 묶어두면 상단 필터 바에서 한 번에 열 수 있습니다.\n• [일정 캘린더] 탭에서 날짜별 할 일에 장소를 연결해 두면 자동 저장됩니다.\n• 맛집, 전입신고, 도서관, 헬스장, 건강 상담까지 무엇이든 자연어로 질문해 보세요.\n${RESERVATION_TIP}`,
+              "bot",
+              samplePlaces
+            );
+          }
+          return;
         }
-        return;
-      }
 
-      const isPharmacyQuery = lower.includes("약국");
-      const isHospitalQuery = /병원|의원|안과|치과|의료|진료/.test(lower) && !isPharmacyQuery;
+        const intent = classifyMultiDomainIntent(clean);
+        let matches = [];
 
-      let matches = findPlacesLocal(clean);
-      if (isPharmacyQuery) {
-        matches = matches.filter(m => m.name.includes("약국"));
-      } else if (isHospitalQuery) {
-        matches = matches.filter(m => m.category === "health" && !m.name.includes("약국"));
-      }
+        if (intent.domain === "health") {
+          const matchedHospitals = PLACES.filter(p =>
+            p.category === "health" &&
+            !p.name.includes("동물") &&
+            intent.deptKeywords.some(dk =>
+              p.name.includes(dk) || (p.keywords || []).some(k => k.includes(dk))
+            )
+          );
+          const fallbackHospitals = matchedHospitals.length > 0
+            ? matchedHospitals
+            : PLACES.filter(p => p.category === "health" && !p.name.includes("동물"));
 
-      const cleanedQuery = clean
-        .replace(/(내 위치에서|한남대\s*근처|근처|주변|위치랑|도보\s*거리|알려줘|보여줘|어디야|어디에\s*있어요|이용\s*팁|주의사항)/g, "")
-        .trim() || clean;
+          const nearbyPharmacies = intent.needPharmacy ? await searchUnregisteredPlacesViaKakao("약국", 2) : [];
+          const nearbyClinics = await searchUnregisteredPlacesViaKakao(intent.deptKeywords[0] || "내과", 2);
 
-      const foundUnreg = await searchUnregisteredPlacesViaKakao(cleanedQuery, 4);
-      if (foundUnreg.length > 0) {
-        const merged = [...foundUnreg, ...matches];
-        const uniqueMap = new Map();
-        merged.forEach(item => {
-          if (!uniqueMap.has(item.id)) uniqueMap.set(item.id, item);
-        });
-        matches = Array.from(uniqueMap.values()).slice(0, 3);
-      }
+          const mergedHealth = [
+            ...fallbackHospitals.slice(0, 2),
+            ...nearbyClinics.slice(0, 1),
+            ...nearbyPharmacies.slice(0, 2)
+          ];
+          const uniq = new Map();
+          mergedHealth.forEach(item => { if (!uniq.has(item.id)) uniq.set(item.id, item); });
+          matches = Array.from(uniq.values()).slice(0, 3);
+        } else {
+          matches = findPlacesLocal(clean);
 
-      if (matches.length === 0) {
+          if (matches.length === 0 && intent.categories && intent.categories.length > 0) {
+            matches = PLACES.filter(p => intent.categories.includes(p.category)).slice(0, 3);
+          }
+
+          const isPharmacyQuery = lower.includes("약국");
+          const isHospitalQuery = /병원|의원|안과|치과|의료|진료/.test(lower) && !isPharmacyQuery;
+          if (isPharmacyQuery) {
+            matches = matches.filter(m => m.name.includes("약국"));
+          } else if (isHospitalQuery) {
+            matches = matches.filter(m => m.category === "health" && !m.name.includes("약국"));
+          }
+
+          const cleanedQuery = clean
+            .replace(/(내 위치에서|한남대\s*근처|근처|주변|추천해줘|추천|알려줘|보여줘|어디야|어디서\s*해|이용\s*팁|주의사항)/g, "")
+            .trim() || clean;
+
+          if (matches.length < 2) {
+            const foundUnreg = await searchUnregisteredPlacesViaKakao(cleanedQuery, 3);
+            if (foundUnreg.length > 0) {
+              const merged = [...matches, ...foundUnreg];
+              const uniqueMap = new Map();
+              merged.forEach(item => { if (!uniqueMap.has(item.id)) uniqueMap.set(item.id, item); });
+              matches = Array.from(uniqueMap.values()).slice(0, 3);
+            }
+          }
+        }
+
+        const aiCandidatePool = matches.length > 0 ? matches : PLACES.slice(0, 12);
+        let aiReply = null;
+        let aiErrorMsg = "";
+
+        if ((GEMINI_API_KEY || "").trim()) {
+          const typingRow = appendBotTypingIndicator();
+          try {
+            aiReply = await callAI(clean, aiCandidatePool);
+          } catch (err) {
+            console.warn(err);
+            aiErrorMsg = err.message || String(err);
+          } finally {
+            typingRow.remove();
+          }
+        }
+
+        if (aiReply) {
+          const enrichedPlaces = await enrichAiReplyWithPlaces(aiReply, clean);
+          const mergedCards = enrichedPlaces.length > 0 ? enrichedPlaces : matches;
+          const summaryText = await formatPlaceSummaryLines(mergedCards);
+          const cleanAiBody = aiReply.replace(/\*\*([^*]+)\*\*/g, "$1");
+          const finalAiText = appendHolidayNotice(appendReservationTip(`${cleanAiBody}${summaryText}`));
+          setBotMood("happy", 2400);
+          appendBotMessage(finalAiText, "bot", mergedCards);
+          return;
+        }
+
+        const errPrefix = aiErrorMsg
+          ? `⚠️ 일시적 응답 지연/오류(${aiErrorMsg})로 기본 장소 안내로 전환했습니다.\n\n`
+          : "";
+
+        const enriched = await enrichAiReplyWithPlaces(intent.guide || clean, clean);
+        if (enriched.length > 0) {
+          const uniq = new Map();
+          [...enriched, ...matches].forEach(m => { if (!uniq.has(m.id)) uniq.set(m.id, m); });
+          matches = Array.from(uniq.values()).slice(0, 3);
+        }
+
+        if (intent.guide) {
+          const cleanGuide = intent.guide.replace(/\*\*([^*]+)\*\*/g, "$1");
+          const summaryText = await formatPlaceSummaryLines(matches);
+          setBotMood("happy", 2400);
+          appendBotMessage(
+            `${errPrefix}${cleanGuide}${summaryText}\n\n${RESERVATION_TIP}\n${HOLIDAY_NOTICE}`,
+            "bot",
+            matches
+          );
+          return;
+        }
+
+        if (matches.length === 0) {
+          setBotMood("idle", 0);
+          appendBotMessage(
+            `${errPrefix}"${clean}"에 대한 정확한 장소를 2km 반경 내에서 찾지 못했습니다.\n행정·민원, 맛집·카페, 도서관·봉사, 운동·헬스, 건강·약국 등 궁금한 주제를 편하게 입력해 보세요!\n${HOLIDAY_NOTICE}`
+          );
+          return;
+        }
+
+        const top = matches[0];
+        const walkInfo = await getRealtimeWalkInfo(top);
+        const pinNote = top.isDynamic && !isPlaceSaved(top.id)
+          ? "\n💡 미저장 검색 장소입니다. [⭐ 저장] 버튼을 누르면 폴더에 저장되고 지도에 핀이 고정됩니다."
+          : "";
+        const summaryText = await formatPlaceSummaryLines(matches);
+
+        setBotMood("happy", 2400);
         appendBotMessage(
-          `"${clean}"에 해당하는 장소를 2km 반경 내에서 찾지 못했어요. '주변 병원', '주변 약국', '주의사항', '이용 팁' 또는 다른 장소명으로 다시 입력해 보세요!\n${HOLIDAY_NOTICE}`
+          `${errPrefix}📍 2km 이내 맞춤 추천 결과${summaryText}\n\n🚶 대표 도보: ${walkInfo.walkText} (${walkInfo.sourceLabel})${pinNote}\n${RESERVATION_TIP}\n${HOLIDAY_NOTICE}`,
+          "bot",
+          matches
         );
-        return;
+      } finally {
+        if (sendBtn) sendBtn.disabled = false;
       }
-
-      const top = matches[0];
-      const walkInfo = await getRealtimeWalkInfo(top);
-      const pinNote = top.isDynamic && !isPlaceSaved(top.id)
-        ? "\n💡 미저장 검색 장소입니다. [⭐ 저장] 버튼을 누르면 폴더에 저장되고 지도에 핀이 고정됩니다."
-        : "";
-      const listSummary = matches
-        .map((m, i) => `${i + 1}. ${m.name} (${m.distance} · ${m.address})`)
-        .join("\n");
-
-      appendBotMessage(
-        `📍 2km 이내 검색 결과\n${listSummary}\n\n🚶 대표 도보: ${walkInfo.walkText} (${walkInfo.sourceLabel})${pinNote}\n${RESERVATION_TIP}\n${HOLIDAY_NOTICE}`,
-        "bot",
-        matches
-      );
     }
 
     function initBotGreeting() {
       const box = document.getElementById('botMsgs');
+      const pill = document.getElementById('botModelPill');
+      if (pill) {
+        pill.textContent = (GEMINI_API_KEY || "").trim() ? "AI 도우미" : "장소 안내";
+      }
       if (box.childElementCount > 0) return;
-      appendBotMessage(
-        `안녕하세요! 상단 버튼(1. 주의사항 · 2. 이용 팁 · 3. 주변 병원 · 4. 주변 약국)을 누르거나 키워드를 입력해 보세요. ${RESERVATION_TIP} ${HOLIDAY_NOTICE}`
-      );
+
+      const welcomeEl = document.createElement('div');
+      welcomeEl.className = 'bot-welcome';
+      welcomeEl.innerHTML = `
+        <div class="bot-hero-row">
+          <div class="bot-hero-robot" id="heroRobotSlot">${renderRobotSvg("happy")}</div>
+          <div>
+            <div class="bot-hero-title">안녕하세요, 한남대 동네 도우미입니다</div>
+          </div>
+        </div>
+        <div class="bot-hero-sub">행정·자취 민원부터 맛집·카페, 도서관, 헬스장, 건강·약국 안내까지 답변 속 장소명을 기준으로 한남대 2km 이내 위치·주소·연락처 정보를 함께 안내합니다.</div>
+        <div class="bot-grid">
+          <button type="button" class="bot-prompt-card" onclick="sendBotPrompt('전입신고·등본 민원 어디서 해?')">
+            <span class="bot-card-tag">🏛️ 행정·자취 생활</span>
+            <span class="bot-card-text">전입신고·확정일자·우편 업무 안내받기</span>
+          </button>
+          <button type="button" class="bot-prompt-card" onclick="sendBotPrompt('한남대 근처 점심·카페 추천해줘')">
+            <span class="bot-card-tag">🍽️ 식사·카페·운동</span>
+            <span class="bot-card-text">정문 근처 밥집·카공 카페·헬스장 찾기</span>
+          </button>
+          <button type="button" class="bot-prompt-card" onclick="sendBotPrompt('공부하기 좋은 도서관과 봉사기관 알려줘')">
+            <span class="bot-card-tag">📚 도서관·봉사·복지</span>
+            <span class="bot-card-text">열람실·도서 대출 및 1365 봉사 거점 보기</span>
+          </button>
+          <button type="button" class="bot-prompt-card" onclick="sendBotPrompt('배가 아파요 병원과 약국 알려줘')">
+            <span class="bot-card-tag">🩺 건강·병원·약국</span>
+            <span class="bot-card-text">증상에 맞는 진료과·일반의약품·약국 추천</span>
+          </button>
+        </div>
+      `;
+      box.appendChild(welcomeEl);
     }
 
     document.getElementById('botForm').addEventListener('submit', e => {
